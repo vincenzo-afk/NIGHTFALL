@@ -38,8 +38,13 @@ export class PartBuilder {
     return this.add(g, color, from.clone().lerp(to, 0.5).toArray());
   }
 
+  /** The merged, tinted geometry; safe to share between meshes. */
+  geometry(): THREE.BufferGeometry {
+    return mergeGeometries(this.parts);
+  }
+
   build(material: THREE.Material): THREE.Mesh {
-    const mesh = new THREE.Mesh(mergeGeometries(this.parts), material);
+    const mesh = new THREE.Mesh(this.geometry(), material);
     mesh.castShadow = true;
     return mesh;
   }

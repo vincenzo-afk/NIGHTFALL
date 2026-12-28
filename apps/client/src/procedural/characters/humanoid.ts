@@ -34,7 +34,19 @@ const HIP = 0.9;
 
 let shared: THREE.Material | undefined;
 
-function headMesh(look: CharacterLook, material: THREE.Material): THREE.Mesh {
+/** Merged geometry for each body part of one look, built once and shared by every copy. */
+interface BodyGeometry {
+  head: THREE.BufferGeometry;
+  torso: THREE.BufferGeometry;
+  leftLeg: THREE.BufferGeometry;
+  rightLeg: THREE.BufferGeometry;
+  leftArm: THREE.BufferGeometry;
+  rightArm: THREE.BufferGeometry;
+}
+
+const geometryCache = new WeakMap<CharacterLook, BodyGeometry>();
+
+function headGeometry(look: CharacterLook): THREE.BufferGeometry {
   const b = new PartBuilder()
     .add(new THREE.SphereGeometry(0.115, 16, 12).scale(0.9, 1.12, 1), SKIN, [0, 0.13, 0])
     .box([0.13, 0.05, 0.1], 0x6d4936, [0, 0.055, -0.045])
@@ -66,10 +78,10 @@ function headMesh(look: CharacterLook, material: THREE.Material): THREE.Mesh {
       .box([0.05, 0.05, 0.05], look.cloth, [0, 0.16, 0.14])
       .box([0.03, 0.13, 0.012], look.cloth, [0.02, 0.09, 0.15], [0.2, 0, 0.2]);
   }
-  return b.build(material);
+  return b.geometry();
 }
 
-function legMesh(look: CharacterLook, side: number, material: THREE.Material): THREE.Mesh {
+function legGeometry(look: CharacterLook, side: number): THREE.BufferGeometry {
   return new PartBuilder()
     .box([0.165, 0.44, 0.19], look.cloth, [0, -0.2, 0])
     .box([0.05, 0.16, 0.14], look.vest, [side * 0.095, -0.24, 0])
@@ -77,10 +89,10 @@ function legMesh(look: CharacterLook, side: number, material: THREE.Material): T
     .box([0.13, 0.17, 0.06], BLACK, [0, -0.44, -0.095])
     .box([0.15, 0.2, 0.18], BOOT, [0, -0.72, 0])
     .box([0.15, 0.09, 0.29], BOOT, [0, -0.855, -0.045])
-    .build(material);
+    .geometry();
 }
 
-function torsoMesh(look: CharacterLook, material: THREE.Material): THREE.Mesh {
+function torsoGeometry(look: CharacterLook): THREE.BufferGeometry {
   const w = look.build;
   const b = new PartBuilder()
     .box([0.36 * w, 0.5, 0.22], look.cloth, [0, 0.27, 0])
@@ -96,38 +108,60 @@ function torsoMesh(look: CharacterLook, material: THREE.Material): THREE.Mesh {
   for (const side of [-1, 1]) {
     b.add(new THREE.CapsuleGeometry(0.075, 0.05, 4, 10), look.cloth, [side * 0.225 * w, 0.47, 0]);
   }
-  return b.build(material);
+  return b.geometry();
 }
 
 /** One arm segment pair from shoulder to hand, as boxes along each bone. */
-function armMesh(look: CharacterLook, shoulder: THREE.Vector3, hand: THREE.Vector3, material: THREE.Material) {
+function armGeometry(look: CharacterLook, shoulder: THREE.Vector3, hand: THREE.Vector3): THREE.BufferGeometry {
   const elbow = shoulder.clone().lerp(hand, 0.48).add(new THREE.Vector3(Math.sign(shoulder.x) * 0.07, -0.12, 0.03));
   return new PartBuilder()
     .bone(shoulder, elbow, 0.12, look.cloth)
     .bone(elbow, hand, 0.1, look.cloth)
     .box([0.085, 0.085, 0.11], GLOVE, hand.toArray())
-    .build(material);
+    .geometry();
 }
 
+/** Builds (once per look) the merged geometry of every body part. */
+function bodyGeometry(look: CharacterLook): BodyGeometry {
+  let parts = geometryCache.get(look);
+  if (!parts) {
+    const shoulderX = 0.23 * look.build;
+    parts = {
+      head: headGeometry(look),
+      torso: torsoGeometry(look),
+      leftArm: armGeometry(look, new THREE.Vector3(shoulderX, 0.47, 0), new THREE.Vector3(0.1, 0.29, -0.24)),
+      rightArm: armGeometry(look, new THREE.Vector3(-shoulderX, 0.47, 0), new THREE.Vector3(0.07, 0.31, -0.52)),
+      leftLeg: legGeometry(look, -1),
+      rightLeg: legGeometry(look, 1),
+    };
+    geometryCache.set(look, parts);
+  }
+  return parts;
+}
+
+/**
+ * Each call makes fresh meshes (own transforms for animation) that share the
+ * cached geometry and the single material, so spawning a player costs no rebuild.
+ */
 export function buildHumanoid(look: CharacterLook): CharacterRig {
   const material = (shared ??= surface({ vertexColors: true, roughness: 0.85 }));
+  const g = bodyGeometry(look);
   const root = new THREE.Group();
   const torso = new THREE.Group();
   torso.position.y = HIP;
-  const head = headMesh(look, material);
+  const head = new THREE.Mesh(g.head, material);
+  head.castShadow = true;
   head.position.y = 0.6;
   const hands = new THREE.Group();
   hands.position.set(0.1, 0.36, -0.36);
-  const shoulderX = 0.23 * look.build;
-  torso.add(
-    torsoMesh(look, material),
-    head,
-    hands,
-    armMesh(look, new THREE.Vector3(shoulderX, 0.47, 0), new THREE.Vector3(0.1, 0.29, -0.24), material),
-    armMesh(look, new THREE.Vector3(-shoulderX, 0.47, 0), new THREE.Vector3(0.07, 0.31, -0.52), material),
-  );
-  const leftLeg = legMesh(look, -1, material);
-  const rightLeg = legMesh(look, 1, material);
+  const mesh = (geometry: THREE.BufferGeometry) => {
+    const m = new THREE.Mesh(geometry, material);
+    m.castShadow = true;
+    return m;
+  };
+  torso.add(mesh(g.torso), head, hands, mesh(g.leftArm), mesh(g.rightArm));
+  const leftLeg = mesh(g.leftLeg);
+  const rightLeg = mesh(g.rightLeg);
   leftLeg.position.set(-0.1, HIP, 0);
   rightLeg.position.set(0.1, HIP, 0);
   root.add(torso, leftLeg, rightLeg);

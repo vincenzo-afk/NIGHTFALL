@@ -10,6 +10,9 @@ const HAZE = 0xd9b68c;
 function pickQuality(): GraphicsQuality {
   const requested = new URLSearchParams(location.search).get("quality");
   if (requested === "low" || requested === "medium") return requested;
+  // Phones and tablets (touch as the main pointer) and low-memory devices get the light preset.
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  if (matchMedia("(pointer: coarse)").matches || (memory !== undefined && memory < 4)) return "low";
   const gl = document.createElement("canvas").getContext("webgl2");
   const info = gl?.getExtension("WEBGL_debug_renderer_info");
   const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
