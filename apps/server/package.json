@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev:phone": "pnpm dev",
     "dev": "tsx watch src/index.ts",
     "build": "esbuild src/index.ts --bundle --platform=node --format=esm --packages=external --alias:@nightfall/config=../../packages/config/src/index.ts --alias:@nightfall/protocol=../../packages/protocol/src/index.ts --alias:@nightfall/shared=../../packages/shared/src/index.ts --outfile=dist/index.js",
     "start": "node dist/index.js",

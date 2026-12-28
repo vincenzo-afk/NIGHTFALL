@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EquippedCosmeticsSchema } from "../schemas/cosmetics";
 import { BotDifficultySchema, GameModeSchema } from "../schemas/match";
 
 /**
@@ -30,6 +31,8 @@ export const JoinRoomRequestSchema = z.object({
   username: z.string().trim().min(1).max(24).optional(),
   /** Requested class; the server falls back to the first enabled class. */
   classId: z.string().min(1).optional(),
+  /** Requested outfit; the server swaps unknown or locked items for defaults. */
+  cosmetics: EquippedCosmeticsSchema.optional(),
 });
 
 /** Lightweight latency probe; the server echoes the payload back. */
@@ -46,6 +49,7 @@ export const PlayerInfoSchema = z.object({
   isHost: z.boolean(),
   isBot: z.boolean(),
   classId: z.string().min(1),
+  cosmetics: EquippedCosmeticsSchema,
   team: z.enum(["red", "blue"]).nullable(),
   ready: z.boolean(),
 });

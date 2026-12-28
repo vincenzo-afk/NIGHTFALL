@@ -9,5 +9,6 @@
   "headHitboxRadius": 0.22,
   "crouchSpreadMultiplier": 0.7,
   "adsSpreadMultiplier": 0.35,
+  "recoilScale": 0,
   "maxRewindMs": 250
 }

@@ -2,6 +2,7 @@ import type { NightfallConfig } from "@nightfall/config";
 import type {
   BotDifficulty,
   Envelope,
+  EquippedCosmetics,
   EventMessage,
   InputMessage,
   KillEvent,
@@ -14,6 +15,7 @@ import {
   applyLook,
   buildWorld,
   movementContext,
+  resolveCosmetics,
   sanitizeKeys,
   stepPlayerMovement,
   stepWeapon,
@@ -97,8 +99,8 @@ export class MatchRoom {
     return this.humanCount >= this.maxPlayers;
   }
 
-  addHuman(id: string, username: string, classId: string): void {
-    this.addPlayer(id, username, false, classId);
+  addHuman(id: string, username: string, classId: string, cosmetics?: EquippedCosmetics): void {
+    this.addPlayer(id, username, false, classId, cosmetics);
     this.balanceBots();
     this.broadcastRoomState();
   }
@@ -190,6 +192,7 @@ export class MatchRoom {
         isHost: false,
         isBot: p.isBot,
         classId: p.cls.id,
+        cosmetics: p.cosmetics,
         team: null,
         ready: true,
       })),
@@ -223,8 +226,9 @@ export class MatchRoom {
 
   // --- roster ---
 
-  private addPlayer(id: string, username: string, isBot: boolean, classId: string): PlayerEntity {
-    const player = new PlayerEntity(id, username, isBot, this.config.classes[classId]!, this.config);
+  private addPlayer(id: string, username: string, isBot: boolean, classId: string, wanted?: Partial<EquippedCosmetics>): PlayerEntity {
+    const cosmetics = resolveCosmetics(this.config.cosmetics, classId, wanted);
+    const player = new PlayerEntity(id, username, isBot, this.config.classes[classId]!, cosmetics, this.config);
     this.players.set(id, player);
     this.mode.onPlayerJoin(player);
     this.spawn(player);
@@ -244,8 +248,9 @@ export class MatchRoom {
       const used = new Set([...this.players.values()].map((p) => p.username));
       const free = names.filter((n) => !used.has(n));
       const name = free[Math.floor(this.random() * free.length)] ?? id;
-      const classIds = this.config.rollout.classIds;
-      const bot = this.addPlayer(id, name, true, classIds[Math.floor(this.random() * classIds.length)]!);
+      const any = <T>(items: T[]): T => items[Math.floor(this.random() * items.length)]!;
+      const { heads, dyes } = this.config.cosmetics;
+      const bot = this.addPlayer(id, name, true, any(this.config.rollout.classIds), { headId: any(heads).id, dyeId: any(dyes).id });
       this.bots.set(id, new BotController(bot, this.nav, this.world, this.config, this.options.botDifficulty, this.random));
     }
   }

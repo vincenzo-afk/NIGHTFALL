@@ -16,7 +16,10 @@ import type { MovementContext, MovementInput, PlayerPhysicsState, Vec3, WorldGeo
  * Deterministic kinematic player movement for one fixed timestep.
  *
  * Movement conventions (docs/03-game-design/05-movement/01-movement-mechanics.md):
- * - No acceleration ramp or air control beyond the initial jump velocity.
+ * - Ground velocity ramps toward the wished velocity over about two ticks.
+ * - Air steering bends a jump but never exceeds the normal move speed, so
+ *   chained jumps gain nothing.
+ * - Low ledges are stepped onto; running into a wall kills speed into it.
  * - Sprinting disables firing; ADS is not allowed while sprinting (enforced here
  *   AND validated server-side in validation.ts).
  * - Jump is a fixed height, boosted slightly while sprinting.
@@ -52,12 +55,11 @@ export function stepPlayerMovement(
     crouching: input.crouch,
   };
 
+  const wish = wishDirection(input);
+  const steering = wish.x !== 0 || wish.z !== 0;
   if (state.grounded) {
-    // Horizontal velocity is set directly from input direction at finalSpeed
-    // (no acceleration ramp — accessible, predictable movement per design).
-    const wish = wishDirection(input);
-    next.velocity.x = wish.x * finalSpeed;
-    next.velocity.z = wish.z * finalSpeed;
+    const rate = steering ? config.groundAcceleration : config.groundDeceleration;
+    accelerate(next.velocity, wish.x * finalSpeed, wish.z * finalSpeed, rate * dt);
 
     if (input.jump) {
       next.velocity.y = computeJumpVelocity(config, sprinting);
@@ -66,11 +68,14 @@ export function stepPlayerMovement(
       next.velocity.y = 0;
     }
   } else {
-    // Airborne: no air control, horizontal velocity preserved, gravity applies.
-    next.velocity.y = Math.max(
-      next.velocity.y - config.gravity * dt,
-      -config.maxFallSpeed,
-    );
+    // Without input a jump keeps its momentum. The target speed is capped by the
+    // current speed so letting go of sprint mid-air does not act as a brake.
+    if (steering) {
+      const speed = Math.max(finalSpeed, Math.hypot(next.velocity.x, next.velocity.z));
+      accelerate(next.velocity, wish.x * speed, wish.z * speed, config.airAcceleration * dt);
+    }
+    const gravity = config.gravity * (next.velocity.y <= 0 ? config.fallGravityMultiplier : 1);
+    next.velocity.y = Math.max(next.velocity.y - gravity * dt, -config.maxFallSpeed);
   }
 
   // Integrate position on the fixed timestep.
@@ -79,6 +84,16 @@ export function stepPlayerMovement(
   resolveCollisions(next, state.position, state.crouching, config, world);
 
   return next;
+}
+
+/** Moves horizontal velocity toward a target by at most `maxDelta`. */
+function accelerate(velocity: Vec3, targetX: number, targetZ: number, maxDelta: number): void {
+  const dx = targetX - velocity.x;
+  const dz = targetZ - velocity.z;
+  const distance = Math.hypot(dx, dz);
+  const k = distance <= maxDelta ? 1 : maxDelta / distance;
+  velocity.x += dx * k;
+  velocity.z += dz * k;
 }
 
 /** Camera-relative wish direction (W/A/S/D) projected onto the horizontal plane. */
@@ -116,7 +131,8 @@ export function wishDirection(input: MovementInput): Vec3 {
  * 1. Y (landing/ceiling) — a rising player whose feet are already above an
  *    obstacle's top clears it; a descending player lands on it. Uses the
  *    previous tick's height to disambiguate landing vs ceiling hits.
- * 2. X, then Z — each horizontal pass tests overlap against the *previous*
+ * 2. Step up — a low enough obstacle lifts the player instead of blocking.
+ * 3. X, then Z — each horizontal pass tests overlap against the *previous*
  *    tick's other coordinates, so only movement along this axis can trigger a
  *    push. This is what lets a player walk past a wall's corner (movement was
  *    along Z) without being shoved sideways out of it, while still stopping
@@ -150,6 +166,7 @@ function resolveCollisions(
   }
 
   const height = playerHeight(config, next.crouching);
+  const wanted = { x: next.position.x, z: next.position.z };
 
   // --- Y axis (gravity + jump + landing) ---
   const floorHit = resolveYAxis(next, prev, radius, height, world);
@@ -158,10 +175,19 @@ function resolveCollisions(
     next.velocity.y = 0;
   }
 
+  // --- Step up: from here on the horizontal passes use the stepped height ---
+  let feet = prev.y;
+  const top = next.velocity.y <= 0 ? stepTop(next.position, radius, height, config.stepHeight, world) : null;
+  if (top !== null) {
+    feet = next.position.y = top;
+    next.velocity.y = 0;
+    next.grounded = true;
+  }
+
   // --- X axis (candidate uses previous y/z so Z motion doesn't trigger X) ---
   next.position.x = resolveAxisX(
     next.position.x,
-    prev.y,
+    feet,
     prev.z,
     prev.x,
     radius,
@@ -173,12 +199,30 @@ function resolveCollisions(
   next.position.z = resolveAxisZ(
     next.position.z,
     next.position.x,
-    prev.y,
+    feet,
     prev.z,
     radius,
     height,
     world,
   );
+
+  // On the ground a wall stops the player; in the air the push is kept, so a
+  // jump against a crate still carries over it.
+  if (next.grounded) {
+    if (next.position.x !== wanted.x) next.velocity.x = 0;
+    if (next.position.z !== wanted.z) next.velocity.z = 0;
+  }
+}
+
+/** Height to lift the player to when everything in the way is a low ledge, else null. */
+function stepTop(at: Vec3, radius: number, height: number, stepHeight: number, world: WorldGeometry): number | null {
+  const body = playerAabb(at, radius, height);
+  const blockers = world.colliders.filter((c) => aabbOverlap(body, c));
+  if (blockers.length === 0) return null;
+  const top = Math.max(...blockers.map((c) => c.max.y));
+  if (top - at.y > stepHeight || top + height > world.bounds.max.y) return null;
+  const lifted = playerAabb({ x: at.x, y: top, z: at.z }, radius, height);
+  return world.colliders.some((c) => aabbOverlap(lifted, c)) ? null : top;
 }
 
 /**

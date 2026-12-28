@@ -10,6 +10,7 @@
   "scripts": {
     "build": "pnpm -r build",
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:phone": "pnpm --parallel --filter \"./apps/*\" dev:phone",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "pnpm -r typecheck"

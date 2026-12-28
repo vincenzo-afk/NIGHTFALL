@@ -122,6 +122,7 @@ describe("MovementConfigSchema", () => {
       gravity: 20,
       tickRate: 20,
       speedValidationTolerance: 1.1,
+      groundAcceleration: 80, groundDeceleration: 110, airAcceleration: 14, stepHeight: 0.45, fallGravityMultiplier: 1.3,
     });
     expect(result.tickRate).toBe(20);
   });
@@ -141,6 +142,7 @@ describe("MovementConfigSchema", () => {
         gravity: 20,
         tickRate: 0,
         speedValidationTolerance: 1.1,
+      groundAcceleration: 80, groundDeceleration: 110, airAcceleration: 14, stepHeight: 0.45, fallGravityMultiplier: 1.3,
       }),
     ).toThrow();
   });
@@ -186,6 +188,7 @@ describe("CombatConfigSchema", () => {
     const result = CombatConfigSchema.parse({
       meleeDamage: 40,
       meleeCooldownSec: 0.9,
+      recoilScale: 0,
       meleeRange: 2.0,
       assistDamageThreshold: 40,
       assistWindowSec: 3,

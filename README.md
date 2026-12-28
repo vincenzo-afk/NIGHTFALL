@@ -20,12 +20,14 @@ docs/            # Full locked specification
 ```bash
 pnpm install
 pnpm dev         # client on http://localhost:5173, server on http://localhost:3001
+pnpm dev:phone   # same, also reachable from phones on your Wi-Fi (use the "Network" address)
 pnpm typecheck   # strict TS across all packages
 pnpm test        # Vitest unit + integration tests
 ```
 
 Environment: `PORT` and `CORS_ORIGIN` for the server, `VITE_SERVER_URL` for the client build.
-Graphics default to Medium, or Low without a GPU; override with `?quality=low` or `?quality=medium`.
+Graphics default to Medium, or Low on phones and without a GPU; change it under Settings or with
+`?quality=low|medium`. Resolution adapts automatically to aim for 90 fps.
 
 ## Status
 
@@ -35,14 +37,16 @@ Graphics default to Medium, or Low without a GPU; override with `?quality=low` o
 - [x] `packages/shared` — `computeFinalSpeed` (multiplicative formula), jump physics,
       damage calc with config-driven falloff + headshot multiplier
 - [x] Movement physics engine — fixed-timestep kinematic step (WASD, sprint/crouch/ADS,
-      jump w/ no air control, gravity, terminal velocity), AABB world collision
-      (walls, crates, ceiling, bounds), server-side input validation + displacement cap
+      acceleration and braking, light air steering, gravity, terminal velocity), AABB world
+      collision (walls, crates, step-up ledges, ceiling, bounds), server-side input validation + displacement cap
 - [x] Networking message protocol — Zod schemas for all 4 message families (input,
       state snapshot, events, lobby) + single typed `dispatch` with safeParse
 - [x] Hitscan and contextual melee combat, server-authoritative with bounded lag compensation
 - [x] Server game core — 20Hz MatchRoom, FFA, quick play, private room codes, bot filling
 - [x] Rustpoint map, 3 Phase 1 classes (Sentinel, Phantom, Vanguard) and their weapons
 - [x] Client — Three.js rendering, prediction/interpolation, HUD, scoreboard, procedural audio
+- [x] Touch controls for phones and tablets
+- [x] Cosmetics — 5 heads, 5 dyes, 5 weapon skins, server-validated (all unlocked until accounts exist)
 - [ ] Accounts: registration/login, PostgreSQL + Prisma, stats and XP persistence
 - [ ] Docker Compose, CI and deployment
 - [ ] Phase 2 — remaining classes, weapons, maps and modes (incl. projectile and Katana combat)

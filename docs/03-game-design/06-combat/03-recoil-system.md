@@ -11,6 +11,10 @@ index resets to 0 after a per-weapon recovery delay of no continuous fire.
 
 Crouching reduces effective weapon spread (accuracy stat) but does not change the recoil pattern
 itself.
+
+**Recoil is currently off** (owner decision, 2026-12-28): `recoilScale` in
+`packages/config/data/combat.json` is 0. It scales both the aim kick and the visible weapon kick, so
+1 restores the patterns above. Weapon spread is separate and still applies.
 ## AI Agent Failure Modes & Implementation Guardrails
 
 Common mistakes AI coding agents make on this file's subject area, and the guardrail to enforce instead:

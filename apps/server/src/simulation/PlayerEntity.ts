@@ -1,5 +1,5 @@
 import type { NightfallConfig, WeaponConfig } from "@nightfall/config";
-import type { ClassConfig } from "@nightfall/protocol";
+import type { ClassConfig, EquippedCosmetics } from "@nightfall/protocol";
 import type { InputMessage } from "@nightfall/protocol";
 import {
   applyLook,
@@ -58,6 +58,7 @@ export class PlayerEntity {
     readonly username: string,
     readonly isBot: boolean,
     readonly cls: ClassConfig,
+    readonly cosmetics: EquippedCosmetics,
     private readonly config: NightfallConfig,
   ) {
     this.health = cls.hp;

@@ -78,7 +78,7 @@ export class LobbyManager {
     const enabled = this.config.rollout.classIds;
     const classId = request.classId && enabled.includes(request.classId) ? request.classId : enabled[0]!;
     this.roomOf.set(playerId, room);
-    room.addHuman(playerId, request.username ?? `Guest-${randomInt(1000, 10000)}`, classId);
+    room.addHuman(playerId, request.username ?? `Guest-${randomInt(1000, 10000)}`, classId, request.cosmetics);
   }
 
   private create(playerId: string, request: CreateRequest): void {

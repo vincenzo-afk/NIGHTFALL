@@ -2,6 +2,7 @@ import {
   BotsConfigSchema,
   ClassesConfigSchema,
   CombatConfigSchema,
+  CosmeticsConfigSchema,
   GraphicsConfigSchema,
   MapConfigSchema,
   MatchConfigSchema,
@@ -13,6 +14,7 @@ import {
   type ClassesConfig,
   type ClassConfig,
   type CombatConfig,
+  type CosmeticsConfig,
   type GraphicsConfig,
   type MapConfig,
   type MatchConfig,
@@ -27,6 +29,7 @@ import weaponsData from "../data/weapons.json";
 import movementData from "../data/movement.json";
 import matchData from "../data/match.json";
 import combatData from "../data/combat.json";
+import cosmeticsData from "../data/cosmetics.json";
 import xpData from "../data/xp.json";
 import graphicsData from "../data/graphics.json";
 import botsData from "../data/bots.json";
@@ -39,6 +42,7 @@ export interface NightfallConfig {
   movement: MovementConfig;
   match: MatchConfig;
   combat: CombatConfig;
+  cosmetics: CosmeticsConfig;
   xp: XpConfig;
   bots: BotsConfig;
   graphics: GraphicsConfig;
@@ -59,6 +63,7 @@ export function loadConfig(): NightfallConfig {
     movement: MovementConfigSchema.parse(movementData),
     match: MatchConfigSchema.parse(matchData),
     combat: CombatConfigSchema.parse(combatData),
+    cosmetics: CosmeticsConfigSchema.parse(cosmeticsData),
     xp: XpConfigSchema.parse(xpData),
     bots: BotsConfigSchema.parse(botsData),
     graphics: GraphicsConfigSchema.parse(graphicsData),
@@ -92,6 +97,15 @@ function validateCrossReferences(config: NightfallConfig): void {
   }
   for (const id of config.rollout.mapIds) {
     if (!config.maps[id]) throw new Error(`Config integrity error: rollout enables missing map "${id}".`);
+  }
+
+  // Default outfits must point at real items, for every class that is switched on.
+  const { heads, dyes, classDefaults } = config.cosmetics;
+  for (const id of config.rollout.classIds) {
+    const outfit = classDefaults[id];
+    if (!outfit || !heads.some((h) => h.id === outfit.headId) || !dyes.some((d) => d.id === outfit.dyeId)) {
+      throw new Error(`Config integrity error: class "${id}" has no valid default outfit.`);
+    }
   }
 
   // Every class primary/secondary weapon must exist in the weapons config.

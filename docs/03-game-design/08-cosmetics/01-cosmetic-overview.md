@@ -13,6 +13,10 @@ impact — and unlock at level milestones (see 07-progression/02-level-rewards.m
 | Body dye | Olive drab, crimson red, midnight blue, desert tan, jet black |
 | Weapon skin (per weapon) | Default, gold, carbon fiber, digital camo, neon glow |
 | Melee skin (Katana only) | Default, obsidian, gold, frost, plasma |
+
+Until accounts and progression exist every player counts as level 1 and every item in
+`packages/config/data/cosmetics.json` unlocks at level 1. The server already checks the level and
+swaps unknown or locked items for the class default (`resolveCosmetics` in `packages/shared`).
 ## AI Agent Failure Modes & Implementation Guardrails
 
 Common mistakes AI coding agents make on this file's subject area, and the guardrail to enforce instead:

@@ -26,6 +26,8 @@ export const CombatConfigSchema = z.object({
   crouchSpreadMultiplier: z.number().positive(),
   /** Spread multiplier at full ADS */
   adsSpreadMultiplier: z.number().nonnegative(),
+  /** Scales every weapon's recoil pattern; 0 turns recoil off */
+  recoilScale: z.number().nonnegative(),
   /** Upper bound on lag-compensation rewind, ms */
   maxRewindMs: z.number().nonnegative(),
 });

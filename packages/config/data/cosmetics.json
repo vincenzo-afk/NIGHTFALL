@@ -1,0 +1,28 @@
+{
+  "heads": [
+    { "id": "tactical-helmet", "name": "Tactical helmet", "unlockLevel": 1 },
+    { "id": "hood", "name": "Hood", "unlockLevel": 1 },
+    { "id": "bandana", "name": "Bandana", "unlockLevel": 1 },
+    { "id": "beanie", "name": "Beanie", "unlockLevel": 1 },
+    { "id": "crown", "name": "Crown", "unlockLevel": 1 }
+  ],
+  "dyes": [
+    { "id": "olive-drab", "name": "Olive drab", "unlockLevel": 1, "cloth": "#5d5f3e", "vest": "#44442f" },
+    { "id": "crimson-red", "name": "Crimson red", "unlockLevel": 1, "cloth": "#7c2730", "vest": "#4a1f22" },
+    { "id": "midnight-blue", "name": "Midnight blue", "unlockLevel": 1, "cloth": "#2c3a5e", "vest": "#20242e" },
+    { "id": "desert-tan", "name": "Desert tan", "unlockLevel": 1, "cloth": "#a98f6e", "vest": "#7d6a45" },
+    { "id": "jet-black", "name": "Jet black", "unlockLevel": 1, "cloth": "#2a2a2e", "vest": "#1a1a1c" }
+  ],
+  "weaponSkins": [
+    { "id": "default", "name": "Default", "unlockLevel": 1 },
+    { "id": "gold", "name": "Gold", "unlockLevel": 1 },
+    { "id": "carbon-fiber", "name": "Carbon fiber", "unlockLevel": 1 },
+    { "id": "digital-camo", "name": "Digital camo", "unlockLevel": 1 },
+    { "id": "neon-glow", "name": "Neon glow", "unlockLevel": 1 }
+  ],
+  "classDefaults": {
+    "sentinel": { "headId": "tactical-helmet", "dyeId": "olive-drab" },
+    "phantom": { "headId": "hood", "dyeId": "crimson-red" },
+    "vanguard": { "headId": "bandana", "dyeId": "midnight-blue" }
+  }
+}

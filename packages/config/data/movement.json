@@ -8,6 +8,11 @@
   "jumpHeight": 1.2,
   "maxFallSpeed": 30,
   "sprintJumpHeightMultiplier": 1.2,
+  "groundAcceleration": 80,
+  "groundDeceleration": 110,
+  "airAcceleration": 14,
+  "stepHeight": 0.45,
+  "fallGravityMultiplier": 1.3,
   "gravity": 20.0,
   "tickRate": 20,
   "speedValidationTolerance": 1.1

@@ -8,3 +8,4 @@ export * from "./bots";
 export * from "./map";
 export * from "./rollout";
 export * from "./graphics";
+export * from "./cosmetics";

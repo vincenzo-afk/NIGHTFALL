@@ -13,6 +13,9 @@
 
 Preset values live in `packages/config/graphics.json` (10-configuration/08-graphics-config.md), not
 hardcoded switch statements in rendering code.
+
+Render resolution adapts between each preset's `minPixelRatio` and `maxPixelRatio` to reach
+`targetFps` (90). It cannot exceed the refresh rate of the screen.
 ## AI Agent Failure Modes & Implementation Guardrails
 
 Common mistakes AI coding agents make on this file's subject area, and the guardrail to enforce instead:

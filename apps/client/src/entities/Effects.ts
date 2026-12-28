@@ -1,4 +1,31 @@
 import * as THREE from "three";
+import { detailedMaterials } from "../procedural/materials";
+
+/** Star-shaped burst with a bright core. */
+function flashTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext("2d")!;
+  ctx.translate(32, 32);
+  for (let i = 0; i < 6; i++) {
+    ctx.rotate(Math.PI / 3);
+    ctx.fillStyle = "rgba(255,150,50,.5)";
+    ctx.beginPath();
+    ctx.moveTo(-6, 0);
+    ctx.lineTo(0, -(i % 2 ? 31 : 21));
+    ctx.lineTo(6, 0);
+    ctx.fill();
+  }
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 18);
+  g.addColorStop(0, "#fff6d8");
+  g.addColorStop(0.4, "rgba(255,190,90,.8)");
+  g.addColorStop(1, "rgba(255,120,30,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(-32, -32, 64, 64);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
 
 const TRACERS = 48;
 const SPARKS = 256;
@@ -18,7 +45,12 @@ export class Effects {
   private readonly sparks: THREE.Points;
   private nextSpark = 0;
 
-  private readonly flash = new THREE.PointLight(0xffc36b, 0, 9);
+  private readonly flash: THREE.Sprite;
+  /** A light costs every pixel on screen, so simple presets only get the sprite. */
+  private readonly light = detailedMaterials() ? new THREE.PointLight(0xffc36b, 0, 9) : null;
+
+  /** False while no tracer or spark is alive, so idle frames upload nothing. */
+  private active = true;
 
   constructor() {
     const attr = (a: Float32Array) => new THREE.BufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage);
@@ -29,19 +61,26 @@ export class Effects {
     );
     this.sparks = new THREE.Points(
       new THREE.BufferGeometry().setAttribute("position", attr(this.sparkPos)),
-      new THREE.PointsMaterial({ color: 0xffcf8a, size: 0.045, transparent: true, depthWrite: false }),
+      new THREE.PointsMaterial({ color: 0xffcf8a, size: 0.035, transparent: true, depthWrite: false }),
     );
     this.tracers.frustumCulled = this.sparks.frustumCulled = false;
+    this.flash = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: flashTexture(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }),
+    );
     this.root.add(this.tracers, this.sparks, this.flash);
+    if (this.light) this.root.add(this.light);
   }
 
   shot(from: THREE.Vector3, impacts: { x: number; y: number; z: number }[]): void {
     this.muzzleFlash(from);
+    this.active = true;
     for (const to of impacts) {
       const i = this.nextTracer++ % TRACERS;
       this.tracerPos.set([from.x, from.y, from.z, to.x, to.y, to.z], i * 6);
       this.tracerLife[i] = 1;
-      for (let n = 0; n < (impacts.length > 1 ? 2 : 6); n++) {
+      // Sparks right in front of the camera would fill the screen.
+      const near = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) < 1.5;
+      for (let n = 0; n < (near ? 0 : impacts.length > 1 ? 2 : 6); n++) {
         const s = this.nextSpark++ % SPARKS;
         this.sparkPos.set([to.x, to.y, to.z], s * 3);
         this.sparkVel.set([(Math.random() - 0.5) * 4, Math.random() * 3, (Math.random() - 0.5) * 4], s * 3);
@@ -52,18 +91,29 @@ export class Effects {
 
   muzzleFlash(at: THREE.Vector3): void {
     this.flash.position.copy(at);
-    this.flash.intensity = 14;
+    this.flash.scale.setScalar(0.22 + Math.random() * 0.12);
+    this.flash.material.rotation = Math.random() * Math.PI;
+    this.flash.material.opacity = 1;
+    this.light?.position.copy(at);
+    if (this.light) this.light.intensity = 14;
   }
 
   update(dt: number): void {
-    this.flash.intensity *= Math.exp(-dt * 40);
+    const fade = Math.exp(-dt * 40);
+    this.flash.material.opacity *= fade;
+    this.flash.visible = this.flash.material.opacity > 0.02;
+    if (this.light) this.light.intensity *= fade;
+    if (!this.active) return;
+    this.active = false;
     for (let i = 0; i < TRACERS; i++) {
+      if (this.tracerLife[i]! > 0) this.active = true;
       const life = (this.tracerLife[i] = Math.max(0, this.tracerLife[i]! - dt * 12));
       // Additive blending: black is invisible.
       this.tracerColor.set([0, 0, 0, life, life * 0.8, life * 0.45], i * 6);
     }
     for (let i = 0; i < SPARKS; i++) {
       if (this.sparkLife[i]! <= 0) continue;
+      this.active = true;
       this.sparkLife[i]! -= dt;
       this.sparkVel[i * 3 + 1]! -= 12 * dt;
       for (let k = 0; k < 3; k++) this.sparkPos[i * 3 + k]! += this.sparkVel[i * 3 + k]! * dt;

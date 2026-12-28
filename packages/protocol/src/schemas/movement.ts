@@ -19,12 +19,22 @@ export const MovementConfigSchema = z.object({
   standHeight: z.number().positive(),
   /** Character capsule/AABB radius in meters (collision footprint) */
   playerRadius: z.number().positive(),
-  /** Fixed jump height in meters (no air control) */
+  /** Fixed jump height in meters */
   jumpHeight: z.number().positive(),
   /** Terminal fall speed in m/s, clamps gravity to prevent tunneling */
   maxFallSpeed: z.number().positive(),
   /** Boost applied to jump height when jumping while sprinting */
   sprintJumpHeightMultiplier: z.number().min(1),
+  /** Horizontal acceleration toward the wished velocity on the ground, m/s^2 */
+  groundAcceleration: z.number().positive(),
+  /** Braking on the ground when no direction is held, m/s^2 */
+  groundDeceleration: z.number().positive(),
+  /** Steering while airborne, m/s^2; never adds speed beyond the normal move speed */
+  airAcceleration: z.number().nonnegative(),
+  /** Ledges up to this height in meters are stepped onto without jumping */
+  stepHeight: z.number().nonnegative(),
+  /** Extra gravity on the way down, for a less floaty jump */
+  fallGravityMultiplier: z.number().min(1),
   /** Gravity in m/s^2 */
   gravity: z.number().positive(),
   /** Simulation tick rate in Hz (server: 20Hz) */

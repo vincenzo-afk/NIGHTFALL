@@ -12,3 +12,4 @@ const hud = new Hud({ resume: () => game.resume(), leave: () => game.leave() });
 const menu = new MainMenu((target) => game.join(target));
 ui.append(menu.root, hud.root);
 game = new Game(canvas, hud);
+ui.append(game.touch.root);

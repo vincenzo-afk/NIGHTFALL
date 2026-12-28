@@ -24,6 +24,12 @@ const config: MovementConfig = {
   gravity: 20,
   tickRate: 20,
   speedValidationTolerance: 1.1,
+  // Instant response, so these tests isolate the speed and collision rules.
+  groundAcceleration: 1e6,
+  groundDeceleration: 1e6,
+  airAcceleration: 0,
+  stepHeight: 0,
+  fallGravityMultiplier: 1,
 };
 
 const dt = 1 / config.tickRate; // 50ms
@@ -241,7 +247,7 @@ describe("jump & gravity", () => {
     expect(state.velocity.y).toBe(0);
   });
 
-  it("has no air control: horizontal velocity is preserved mid-air", () => {
+  it("with airAcceleration 0, horizontal velocity is preserved mid-air", () => {
     let state = groundedState();
     // jump while running forward
     state = stepPlayerMovement(

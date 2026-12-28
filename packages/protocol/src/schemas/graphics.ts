@@ -14,6 +14,11 @@ export const GraphicsPresetSchema = z.object({
   standardMaterials: z.boolean(),
   /** Upper bound on render resolution relative to CSS pixels */
   maxPixelRatio: z.number().positive(),
+  /** Lowest resolution the automatic scaler may drop to while chasing targetFps */
+  minPixelRatio: z.number().positive(),
+  targetFps: z.number().positive(),
+  /** How often moving shadows are redrawn */
+  shadowUpdatesPerSec: z.number().positive(),
 });
 
 export const GraphicsConfigSchema = z.object({ low: GraphicsPresetSchema, medium: GraphicsPresetSchema });

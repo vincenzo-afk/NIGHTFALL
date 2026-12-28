@@ -22,6 +22,12 @@ const config: MovementConfig = {
   gravity: 20,
   tickRate: 20,
   speedValidationTolerance: 1.1,
+  // Instant response, so these tests isolate the speed and collision rules.
+  groundAcceleration: 1e6,
+  groundDeceleration: 1e6,
+  airAcceleration: 0,
+  stepHeight: 0,
+  fallGravityMultiplier: 1,
 };
 
 function mods(overrides: Partial<MovementModifiers>): MovementModifiers {

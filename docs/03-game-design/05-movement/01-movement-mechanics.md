@@ -8,7 +8,7 @@ Standard, accessible FPS movement — no advanced tech (see 01-overview/02-game-
 | Input | Effect |
 |---|---|
 | W / A / S / D | Forward / strafe left / backward / strafe right |
-| Space | Jump — fixed height, no air control beyond initial velocity |
+| Space | Jump — fixed height, light air steering that never exceeds normal move speed |
 | Shift | Sprint — flat 1.5x speed multiplier, disables weapon firing |
 | Ctrl | Crouch — 50% height reduction, 50% speed reduction, reduced weapon spread |
 | Mouse | Camera look — raw input, no acceleration |
@@ -16,6 +16,11 @@ Standard, accessible FPS movement — no advanced tech (see 01-overview/02-game-
 Jumping while sprinting gives a slightly boosted jump height. ADS applies a weapon-specific speed
 multiplier on top of the base/crouch/sprint state. Weapon switching is instant (no animation
 delay). Melee triggers a quick slash with the equipped weapon or the Katana.
+
+Ground movement ramps up and brakes over about two ticks, ledges up to `stepHeight` are walked onto
+without jumping, and falling uses slightly stronger gravity than rising (owner decision, 2026-12-28).
+All values live in `packages/config/data/movement.json`. On phones and tablets the same actions come
+from on-screen controls.
 ## AI Agent Failure Modes & Implementation Guardrails
 
 Common mistakes AI coding agents make on this file's subject area, and the guardrail to enforce instead:
