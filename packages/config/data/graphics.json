@@ -1,0 +1,4 @@
+{
+  "low": { "shadowMapSize": 0, "drawDistance": 50, "fog": false, "standardMaterials": false, "maxPixelRatio": 0.6 },
+  "medium": { "shadowMapSize": 1024, "drawDistance": 100, "fog": true, "standardMaterials": true, "maxPixelRatio": 1.5 }
+}

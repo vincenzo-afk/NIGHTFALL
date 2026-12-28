@@ -190,6 +190,11 @@ describe("CombatConfigSchema", () => {
       assistDamageThreshold: 40,
       assistWindowSec: 3,
       killstreakWindowSec: 4,
+      eyeHeightRatio: 0.9,
+      headHitboxRadius: 0.22,
+      crouchSpreadMultiplier: 0.7,
+      adsSpreadMultiplier: 0.35,
+      maxRewindMs: 250,
     });
     expect(result.assistWindowSec).toBe(3);
   });

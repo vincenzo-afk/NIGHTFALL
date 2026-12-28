@@ -1,0 +1,417 @@
+{
+  "id": "rustpoint",
+  "name": "Rustpoint",
+  "bounds": {
+    "min": { "x": -30, "y": 0, "z": -30 },
+    "max": { "x": 30, "y": 20, "z": 30 }
+  },
+  "navCellSize": 1,
+  "spawnPoints": {
+    "ffa": [
+      { "x": -27, "y": 0, "z": -27, "yaw": -2.356 },
+      { "x": 27, "y": 0, "z": 27, "yaw": 0.785 },
+      { "x": -27, "y": 0, "z": 27, "yaw": -0.785 },
+      { "x": 27, "y": 0, "z": -27, "yaw": 2.356 },
+      { "x": -28, "y": 0, "z": -4, "yaw": -1.713 },
+      { "x": 28, "y": 0, "z": 4, "yaw": 1.429 },
+      { "x": 0, "y": 0, "z": -28, "yaw": 3.142 },
+      { "x": 0, "y": 0, "z": 28, "yaw": 0 },
+      { "x": -19.5, "y": 0, "z": -22, "yaw": -2.416 },
+      { "x": 19.5, "y": 0, "z": 22, "yaw": 0.725 },
+      { "x": -19.5, "y": 0, "z": 4, "yaw": -1.368 },
+      { "x": 19.5, "y": 0, "z": -4, "yaw": 1.773 }
+    ]
+  },
+  "blocks": [
+    {
+      "kind": "wall",
+      "position": { "x": 0, "y": 0, "z": -30.5 },
+      "size": { "x": 62, "y": 6, "z": 1 },
+      "variant": 0
+    },
+    {
+      "kind": "wall",
+      "position": { "x": 0, "y": 0, "z": 30.5 },
+      "size": { "x": 62, "y": 6, "z": 1 },
+      "variant": 0
+    },
+    {
+      "kind": "wall",
+      "position": { "x": -30.5, "y": 0, "z": 0 },
+      "size": { "x": 1, "y": 6, "z": 60 },
+      "variant": 0
+    },
+    {
+      "kind": "wall",
+      "position": { "x": 30.5, "y": 0, "z": 0 },
+      "size": { "x": 1, "y": 6, "z": 60 },
+      "variant": 0
+    },
+    {
+      "kind": "container",
+      "position": { "x": -22, "y": 0, "z": -18 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 0
+    },
+    {
+      "kind": "container",
+      "position": { "x": -22, "y": 0, "z": -11 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 1
+    },
+    {
+      "kind": "container",
+      "position": { "x": -17, "y": 0, "z": -15 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 2
+    },
+    {
+      "kind": "container",
+      "position": { "x": -17, "y": 0, "z": -8 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 0
+    },
+    {
+      "kind": "container",
+      "position": { "x": -22, "y": 0, "z": 8 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 1
+    },
+    {
+      "kind": "container",
+      "position": { "x": -22, "y": 0, "z": 15 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 2
+    },
+    {
+      "kind": "container",
+      "position": { "x": -17, "y": 0, "z": 12 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 0
+    },
+    {
+      "kind": "container",
+      "position": { "x": -17, "y": 0, "z": 19 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 1
+    },
+    {
+      "kind": "container",
+      "position": { "x": 22, "y": 0, "z": 18 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 0
+    },
+    {
+      "kind": "container",
+      "position": { "x": 22, "y": 0, "z": 11 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 1
+    },
+    {
+      "kind": "container",
+      "position": { "x": 17, "y": 0, "z": 15 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 2
+    },
+    {
+      "kind": "container",
+      "position": { "x": 17, "y": 0, "z": 8 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 0
+    },
+    {
+      "kind": "container",
+      "position": { "x": 22, "y": 0, "z": -8 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 1
+    },
+    {
+      "kind": "container",
+      "position": { "x": 22, "y": 0, "z": -15 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 2
+    },
+    {
+      "kind": "container",
+      "position": { "x": 17, "y": 0, "z": -12 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 0
+    },
+    {
+      "kind": "container",
+      "position": { "x": 17, "y": 0, "z": -19 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 1
+    },
+    {
+      "kind": "container",
+      "position": { "x": -22, "y": 2.6, "z": -18 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 2
+    },
+    {
+      "kind": "container",
+      "position": { "x": 22, "y": 2.6, "z": 18 },
+      "size": { "x": 2.4, "y": 2.6, "z": 6 },
+      "variant": 1
+    },
+    {
+      "kind": "wall",
+      "position": { "x": -5.5, "y": 0, "z": -7 },
+      "size": { "x": 5, "y": 4, "z": 0.5 },
+      "variant": 0
+    },
+    {
+      "kind": "wall",
+      "position": { "x": 5.5, "y": 0, "z": -7 },
+      "size": { "x": 5, "y": 4, "z": 0.5 },
+      "variant": 0
+    },
+    {
+      "kind": "wall",
+      "position": { "x": -5.5, "y": 0, "z": 7 },
+      "size": { "x": 5, "y": 4, "z": 0.5 },
+      "variant": 0
+    },
+    {
+      "kind": "wall",
+      "position": { "x": 5.5, "y": 0, "z": 7 },
+      "size": { "x": 5, "y": 4, "z": 0.5 },
+      "variant": 0
+    },
+    {
+      "kind": "wall",
+      "position": { "x": -8, "y": 0, "z": -4.5 },
+      "size": { "x": 0.5, "y": 4, "z": 5 },
+      "variant": 0
+    },
+    {
+      "kind": "wall",
+      "position": { "x": -8, "y": 0, "z": 4.5 },
+      "size": { "x": 0.5, "y": 4, "z": 5 },
+      "variant": 0
+    },
+    {
+      "kind": "wall",
+      "position": { "x": 8, "y": 0, "z": -4.5 },
+      "size": { "x": 0.5, "y": 4, "z": 5 },
+      "variant": 0
+    },
+    {
+      "kind": "wall",
+      "position": { "x": 8, "y": 0, "z": 4.5 },
+      "size": { "x": 0.5, "y": 4, "z": 5 },
+      "variant": 0
+    },
+    {
+      "kind": "pillar",
+      "position": { "x": -3.5, "y": 0, "z": -2.5 },
+      "size": { "x": 0.7, "y": 4, "z": 0.7 },
+      "variant": 0
+    },
+    {
+      "kind": "pillar",
+      "position": { "x": 3.5, "y": 0, "z": -2.5 },
+      "size": { "x": 0.7, "y": 4, "z": 0.7 },
+      "variant": 0
+    },
+    {
+      "kind": "pillar",
+      "position": { "x": -3.5, "y": 0, "z": 2.5 },
+      "size": { "x": 0.7, "y": 4, "z": 0.7 },
+      "variant": 0
+    },
+    {
+      "kind": "pillar",
+      "position": { "x": 3.5, "y": 0, "z": 2.5 },
+      "size": { "x": 0.7, "y": 4, "z": 0.7 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": 0, "y": 0, "z": 0 },
+      "size": { "x": 1.8, "y": 1.1, "z": 1.8 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": -5.8, "y": 0, "z": -4.8 },
+      "size": { "x": 1.4, "y": 1, "z": 1.4 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": 5.8, "y": 0, "z": 4.8 },
+      "size": { "x": 1.4, "y": 1, "z": 1.4 },
+      "variant": 0
+    },
+    {
+      "kind": "container",
+      "position": { "x": -6, "y": 0, "z": -16 },
+      "size": { "x": 6, "y": 2.6, "z": 2.4 },
+      "variant": 1
+    },
+    {
+      "kind": "container",
+      "position": { "x": 6, "y": 0, "z": -19 },
+      "size": { "x": 6, "y": 2.6, "z": 2.4 },
+      "variant": 2
+    },
+    {
+      "kind": "container",
+      "position": { "x": 0, "y": 0, "z": -24 },
+      "size": { "x": 6, "y": 2.6, "z": 2.4 },
+      "variant": 0
+    },
+    {
+      "kind": "container",
+      "position": { "x": 6, "y": 0, "z": 16 },
+      "size": { "x": 6, "y": 2.6, "z": 2.4 },
+      "variant": 1
+    },
+    {
+      "kind": "container",
+      "position": { "x": -6, "y": 0, "z": 19 },
+      "size": { "x": 6, "y": 2.6, "z": 2.4 },
+      "variant": 2
+    },
+    {
+      "kind": "container",
+      "position": { "x": 0, "y": 0, "z": 24 },
+      "size": { "x": 6, "y": 2.6, "z": 2.4 },
+      "variant": 0
+    },
+    {
+      "kind": "catwalk",
+      "position": { "x": 0, "y": 2.7, "z": -12 },
+      "size": { "x": 14, "y": 0.3, "z": 2 },
+      "variant": 0
+    },
+    {
+      "kind": "pillar",
+      "position": { "x": -6.7, "y": 0, "z": -12.7 },
+      "size": { "x": 0.4, "y": 2.7, "z": 0.4 },
+      "variant": 0
+    },
+    {
+      "kind": "pillar",
+      "position": { "x": 6.7, "y": 0, "z": -12.7 },
+      "size": { "x": 0.4, "y": 2.7, "z": 0.4 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": 9.9, "y": 0, "z": -12 },
+      "size": { "x": 1.8, "y": 1, "z": 1.8 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": 8.1, "y": 0, "z": -12 },
+      "size": { "x": 1.8, "y": 2, "z": 1.8 },
+      "variant": 0
+    },
+    {
+      "kind": "catwalk",
+      "position": { "x": 0, "y": 2.7, "z": 12 },
+      "size": { "x": 14, "y": 0.3, "z": 2 },
+      "variant": 0
+    },
+    {
+      "kind": "pillar",
+      "position": { "x": 6.7, "y": 0, "z": 12.7 },
+      "size": { "x": 0.4, "y": 2.7, "z": 0.4 },
+      "variant": 0
+    },
+    {
+      "kind": "pillar",
+      "position": { "x": -6.7, "y": 0, "z": 12.7 },
+      "size": { "x": 0.4, "y": 2.7, "z": 0.4 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": -9.9, "y": 0, "z": 12 },
+      "size": { "x": 1.8, "y": 1, "z": 1.8 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": -8.1, "y": 0, "z": 12 },
+      "size": { "x": 1.8, "y": 2, "z": 1.8 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": -12.5, "y": 0, "z": -3 },
+      "size": { "x": 1.4, "y": 1, "z": 1.4 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": -12.5, "y": 0, "z": 3 },
+      "size": { "x": 1.4, "y": 1.6, "z": 1.4 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": 12.5, "y": 0, "z": 3 },
+      "size": { "x": 1.4, "y": 1, "z": 1.4 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": 12.5, "y": 0, "z": -3 },
+      "size": { "x": 1.4, "y": 1.6, "z": 1.4 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": -12, "y": 0, "z": -22 },
+      "size": { "x": 1.4, "y": 1.6, "z": 1.4 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": 12, "y": 0, "z": 22 },
+      "size": { "x": 1.4, "y": 1.6, "z": 1.4 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": -11, "y": 0, "z": 25 },
+      "size": { "x": 1.4, "y": 1, "z": 1.4 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": 11, "y": 0, "z": -25 },
+      "size": { "x": 1.4, "y": 1, "z": 1.4 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": -26, "y": 0, "z": 0 },
+      "size": { "x": 2, "y": 1.6, "z": 2 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": 26, "y": 0, "z": 0 },
+      "size": { "x": 2, "y": 1.6, "z": 2 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": -2, "y": 0, "z": -19.5 },
+      "size": { "x": 1.4, "y": 1, "z": 1.4 },
+      "variant": 0
+    },
+    {
+      "kind": "crate",
+      "position": { "x": 2, "y": 0, "z": 19.5 },
+      "size": { "x": 1.4, "y": 1, "z": 1.4 },
+      "variant": 0
+    }
+  ]
+}

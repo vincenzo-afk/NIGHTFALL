@@ -26,6 +26,18 @@ export const JoinRoomRequestSchema = z.object({
   roomId: z.string().min(1).nullable(),
   /** For private rooms: the join code instead of roomId. */
   code: z.string().min(4).max(6).nullable(),
+  /** Display name; the server assigns a guest name when omitted. */
+  username: z.string().trim().min(1).max(24).optional(),
+  /** Requested class; the server falls back to the first enabled class. */
+  classId: z.string().min(1).optional(),
+});
+
+/** Lightweight latency probe; the server echoes the payload back. */
+export const PingSchema = z.object({ sentAtMs: z.number().nonnegative() });
+
+export const LobbyErrorSchema = z.object({
+  code: z.enum(["room-not-found", "room-full", "unsupported"]),
+  message: z.string(),
 });
 
 export const PlayerInfoSchema = z.object({
@@ -78,6 +90,9 @@ export const LobbyMessageSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("room-state"), payload: RoomStateSchema }),
   z.object({ kind: z.literal("leave-room"), payload: LeaveRoomSchema }),
   z.object({ kind: z.literal("match-countdown"), payload: MatchStartCountdownSchema }),
+  z.object({ kind: z.literal("ping"), payload: PingSchema }),
+  z.object({ kind: z.literal("pong"), payload: PingSchema }),
+  z.object({ kind: z.literal("error"), payload: LobbyErrorSchema }),
   z.object({ kind: z.literal("map-vote"), payload: MapVoteSchema }),
   z.object({ kind: z.literal("map-vote-result"), payload: MapVoteResultSchema }),
 ]);

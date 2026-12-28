@@ -32,14 +32,17 @@ export const InputKeysSchema = z.object({
 
 /** Mouse look delta for one frame, radians. */
 export const LookDeltaSchema = z.object({
-  yaw: z.number(),
-  pitch: z.number(),
+  yaw: z.number().finite(),
+  pitch: z.number().finite(),
 });
 
 export const InputMessageSchema = z.object({
   /** Client-side sequence number for prediction/reconciliation. */
   seq: z.number().int().nonnegative(),
-  /** Client timestamp (ms) used for basic lag compensation. */
+  /**
+   * Server-timeline time (tick * tick length, ms) of the world the client was
+   * rendering when it sampled this input. Used for bounded lag compensation.
+   */
   timestampMs: z.number().int().nonnegative(),
   keys: InputKeysSchema,
   look: LookDeltaSchema,

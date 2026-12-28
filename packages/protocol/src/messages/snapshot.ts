@@ -19,6 +19,11 @@ export const SnapshotPlayerSchema = z.object({
   velocity: z.object({ x: z.number(), y: z.number(), z: z.number() }),
   yaw: z.number(),
   pitch: z.number(),
+  grounded: z.boolean(),
+  crouching: z.boolean(),
+  /** Currently equipped weapon id. */
+  weaponId: z.string().min(1),
+  reloading: z.boolean(),
   health: z.number().int().nonnegative(),
   ammoMag: z.number().int().nonnegative(),
   ammoReserve: z.number().int().nonnegative(),

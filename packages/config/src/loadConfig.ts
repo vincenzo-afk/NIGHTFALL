@@ -1,15 +1,23 @@
 import {
+  BotsConfigSchema,
   ClassesConfigSchema,
   CombatConfigSchema,
+  GraphicsConfigSchema,
+  MapConfigSchema,
   MatchConfigSchema,
   MovementConfigSchema,
+  RolloutConfigSchema,
   WeaponsConfigSchema,
   XpConfigSchema,
+  type BotsConfig,
   type ClassesConfig,
   type ClassConfig,
   type CombatConfig,
+  type GraphicsConfig,
+  type MapConfig,
   type MatchConfig,
   type MovementConfig,
+  type RolloutConfig,
   type WeaponsConfig,
   type XpConfig,
 } from "@nightfall/protocol";
@@ -20,6 +28,10 @@ import movementData from "../data/movement.json";
 import matchData from "../data/match.json";
 import combatData from "../data/combat.json";
 import xpData from "../data/xp.json";
+import graphicsData from "../data/graphics.json";
+import botsData from "../data/bots.json";
+import rolloutData from "../data/rollout.json";
+import rustpointData from "../data/maps/rustpoint.json";
 
 export interface NightfallConfig {
   classes: ClassesConfig;
@@ -28,6 +40,11 @@ export interface NightfallConfig {
   match: MatchConfig;
   combat: CombatConfig;
   xp: XpConfig;
+  bots: BotsConfig;
+  graphics: GraphicsConfig;
+  rollout: RolloutConfig;
+  /** Maps keyed by map id. */
+  maps: Record<string, MapConfig>;
 }
 
 /**
@@ -43,6 +60,10 @@ export function loadConfig(): NightfallConfig {
     match: MatchConfigSchema.parse(matchData),
     combat: CombatConfigSchema.parse(combatData),
     xp: XpConfigSchema.parse(xpData),
+    bots: BotsConfigSchema.parse(botsData),
+    graphics: GraphicsConfigSchema.parse(graphicsData),
+    rollout: RolloutConfigSchema.parse(rolloutData),
+    maps: { rustpoint: MapConfigSchema.parse(rustpointData) },
   };
   validateCrossReferences(config);
   return config;
@@ -59,6 +80,18 @@ function validateCrossReferences(config: NightfallConfig): void {
   }
   for (const [key, weapon] of Object.entries(config.weapons)) {
     assertIdMatchesKey("weapon", key, weapon.id);
+  }
+
+  for (const [key, map] of Object.entries(config.maps)) {
+    assertIdMatchesKey("map", key, map.id);
+  }
+
+  // Everything switched on in rollout.json must exist.
+  for (const id of config.rollout.classIds) {
+    if (!config.classes[id]) throw new Error(`Config integrity error: rollout enables missing class "${id}".`);
+  }
+  for (const id of config.rollout.mapIds) {
+    if (!config.maps[id]) throw new Error(`Config integrity error: rollout enables missing map "${id}".`);
   }
 
   // Every class primary/secondary weapon must exist in the weapons config.

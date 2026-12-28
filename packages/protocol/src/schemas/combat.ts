@@ -18,6 +18,16 @@ export const CombatConfigSchema = z.object({
   assistWindowSec: z.number().positive(),
   /** Killstreak medal window: kills within this many seconds chain */
   killstreakWindowSec: z.number().positive(),
+  /** Camera/muzzle height as a fraction of the current player height */
+  eyeHeightRatio: z.number().min(0).max(1),
+  /** Head hitbox sphere radius in meters */
+  headHitboxRadius: z.number().positive(),
+  /** Spread multiplier while crouched */
+  crouchSpreadMultiplier: z.number().positive(),
+  /** Spread multiplier at full ADS */
+  adsSpreadMultiplier: z.number().nonnegative(),
+  /** Upper bound on lag-compensation rewind, ms */
+  maxRewindMs: z.number().nonnegative(),
 });
 
 export type CombatConfig = z.infer<typeof CombatConfigSchema>;

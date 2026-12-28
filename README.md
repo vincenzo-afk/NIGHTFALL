@@ -6,11 +6,12 @@ Built with TypeScript, Three.js, Node.js, Socket.IO.
 Monorepo (pnpm workspaces):
 
 ```
-apps/client      # Three.js + Vite frontend (not yet implemented)
-apps/server      # Node.js + Express + Socket.IO authoritative server (not yet implemented)
+apps/client      # Three.js + Vite frontend: rendering, prediction, HUD, menus, audio
+apps/server      # Node.js + Express + Socket.IO authoritative server: rooms, combat, bots
 packages/config  # Authoritative game balance JSON (classes, weapons, movement, match, combat, xp)
 packages/protocol# Zod schemas for every config file + inferred TS types (z.infer only)
 packages/shared  # Movement & damage math shared by client prediction and server simulation
+assets/concepts/ # Character and weapon concept art (reference only, not loaded at runtime)
 docs/            # Full locked specification
 ```
 
@@ -18,9 +19,13 @@ docs/            # Full locked specification
 
 ```bash
 pnpm install
+pnpm dev         # client on http://localhost:5173, server on http://localhost:3001
 pnpm typecheck   # strict TS across all packages
 pnpm test        # Vitest unit + integration tests
 ```
+
+Environment: `PORT` and `CORS_ORIGIN` for the server, `VITE_SERVER_URL` for the client build.
+Graphics default to Medium, or Low without a GPU; override with `?quality=low` or `?quality=medium`.
 
 ## Status
 
@@ -34,8 +39,12 @@ pnpm test        # Vitest unit + integration tests
       (walls, crates, ceiling, bounds), server-side input validation + displacement cap
 - [x] Networking message protocol — Zod schemas for all 4 message families (input,
       state snapshot, events, lobby) + single typed `dispatch` with safeParse
-- [ ] Combat resolution (hitscan / projectile / melee, server-authoritative)
-- [ ] Server game core (20Hz MatchRoom, FFA mode)
-- [ ] Client (Three.js rendering, HUD)
+- [x] Hitscan and contextual melee combat, server-authoritative with bounded lag compensation
+- [x] Server game core — 20Hz MatchRoom, FFA, quick play, private room codes, bot filling
+- [x] Rustpoint map, 3 Phase 1 classes (Sentinel, Phantom, Vanguard) and their weapons
+- [x] Client — Three.js rendering, prediction/interpolation, HUD, scoreboard, procedural audio
+- [ ] Accounts: registration/login, PostgreSQL + Prisma, stats and XP persistence
+- [ ] Docker Compose, CI and deployment
+- [ ] Phase 2 — remaining classes, weapons, maps and modes (incl. projectile and Katana combat)
 
 Full spec: `docs/00-index.md` and `NIGHTFALL_Complete_Project_Plan.md`.

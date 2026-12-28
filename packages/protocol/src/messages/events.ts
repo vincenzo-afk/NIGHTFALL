@@ -63,6 +63,18 @@ export const ObjectiveEventSchema = z.object({
   type: z.enum(["flag-capture", "flag-touch", "flag-return", "hardpoint-secure"]),
 });
 
+const PointSchema = z.object({ x: z.number(), y: z.number(), z: z.number() });
+
+/** A server-confirmed shot or slash (drives tracers, muzzle flash and sound). */
+export const ShotEventSchema = z.object({
+  shooterId: z.string().min(1),
+  weaponId: z.string().min(1),
+  melee: z.boolean(),
+  origin: PointSchema,
+  /** Impact point per pellet (or max-range point on a miss). */
+  impacts: z.array(PointSchema),
+});
+
 export const EventMessageSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("damage"), payload: DamageEventSchema }),
   z.object({ kind: z.literal("kill"), payload: KillEventSchema }),
@@ -70,6 +82,7 @@ export const EventMessageSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("assist"), payload: AssistEventSchema }),
   z.object({ kind: z.literal("medal"), payload: MedalEventSchema }),
   z.object({ kind: z.literal("objective"), payload: ObjectiveEventSchema }),
+  z.object({ kind: z.literal("shot"), payload: ShotEventSchema }),
 ]);
 
 export type EventMessage = z.infer<typeof EventMessageSchema>;
@@ -77,6 +90,7 @@ export type KillEvent = z.infer<typeof KillEventSchema>;
 export type DeathEvent = z.infer<typeof DeathEventSchema>;
 export type DamageEvent = z.infer<typeof DamageEventSchema>;
 export type AssistEvent = z.infer<typeof AssistEventSchema>;
+export type ShotEvent = z.infer<typeof ShotEventSchema>;
 export type MedalEvent = z.infer<typeof MedalEventSchema>;
 export type ObjectiveEvent = z.infer<typeof ObjectiveEventSchema>;
 export type EventKind = EventMessage["kind"];

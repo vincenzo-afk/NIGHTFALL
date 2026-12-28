@@ -279,7 +279,9 @@ function resolveYAxis(
     const prevHead = prev.y + height;
 
     // Landing: falling onto a surface whose top the player was above last tick.
-    if (vy <= 0 && prevFeet >= collider.max.y) {
+    // The feet must also have reached the top this tick; otherwise a player still
+    // high above a crate would be snapped down onto it.
+    if (vy <= 0 && prevFeet >= collider.max.y && next.position.y <= collider.max.y) {
       next.position.y = collider.max.y;
       grounded = true;
       continue;

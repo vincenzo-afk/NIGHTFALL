@@ -4,3 +4,7 @@ export * from "./movement";
 export * from "./match";
 export * from "./combat";
 export * from "./xp";
+export * from "./bots";
+export * from "./map";
+export * from "./rollout";
+export * from "./graphics";

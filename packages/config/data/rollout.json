@@ -1,0 +1,4 @@
+{
+  "classIds": ["sentinel", "phantom", "vanguard"],
+  "mapIds": ["rustpoint"]
+}

@@ -10,4 +10,7 @@ export type {
   CombatConfig,
   XpConfig,
   RecoilStep,
+  BotsConfig,
+  MapConfig,
+  RolloutConfig,
 } from "@nightfall/protocol";
