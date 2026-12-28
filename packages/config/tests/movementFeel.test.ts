@@ -66,21 +66,61 @@ describe("movement feel", () => {
     expect(s.position.y).toBeCloseTo(1.1);
   });
 
-  it("never leaves a player inside rustpoint geometry", () => {
-    const world = buildWorld(config.maps.rustpoint!);
+  it("walks down low steps without leaving the ground, but falls off high ones", () => {
+    const back = { backward: true };
+    const low = step(movement.stepHeight - 0.05);
+    const onto = run(start(0, movement.stepHeight - 0.05, -2.2), 1, () => ({}), low);
+    let s = onto;
+    for (let i = 0; i < 10; i++) {
+      s = run(s, 1, () => back, low);
+      expect(s.grounded).toBe(true);
+    }
+    expect(s.position.y).toBe(0);
+    expect(run(start(0, 1.5, -2.2), 3, () => back, step(1.5)).grounded).toBe(false);
+  });
+
+  it("rises normally under a ceiling and bumps the lowest of stacked blocks", () => {
+    const slab = (y: number) => ({ min: vec3(-3, y, -3), max: vec3(3, y + 0.4, 3) });
+    const world = { ...open, colliders: [slab(2.6), slab(3)] };
+    let s = run(start(), 1, () => ({ jump: true }), world);
+    expect(s.position.y).toBeCloseTo(run(start(), 1, () => ({ jump: true })).position.y);
+    let top = 0;
+    for (let i = 0; i < 12; i++) {
+      s = run(s, 1, () => ({}), world);
+      top = Math.max(top, s.position.y);
+    }
+    expect(top).toBeCloseTo(2.6 - movement.standHeight);
+  });
+
+  it("pushes overlapping players apart gently and leaves distant ones alone", () => {
+    const beside = (x: number, y = 0) => {
+      const input = { forward: false, backward: false, left: false, right: false, jump: false, sprint: false, crouch: false, firing: false, ads: false, yaw: 0 };
+      return stepPlayerMovement(start(), input, movement, open, { ...ctx, neighbours: [vec3(x, y, 0)] }, DT).position.x;
+    };
+    expect(beside(0.3)).toBeLessThan(0);
+    expect(beside(0.3)).toBeGreaterThanOrEqual(-movement.playerSeparationSpeed * DT - 1e-9);
+    expect(beside(movement.playerRadius * 2 + 0.01)).toBe(0);
+    expect(beside(0.3, 2.5)).toBe(0); // on the floor above
+  });
+
+  it.each(config.rollout.mapIds)("never leaves a player inside %s geometry, even when crowded", (id) => {
+    const world = buildWorld(config.maps[id]!);
+    const spawn = config.maps[id]!.spawnPoints.ffa[0]!;
     let seed = 5;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    let s = start(-27, 0, -27);
+    let s = start(spawn.x, 0, spawn.z);
     let keys: Partial<MovementInput> = {};
     for (let i = 0; i < 6000; i++) {
       if (i % 9 === 0) keys = { forward: random() < 0.8, left: random() < 0.3, right: random() < 0.3, sprint: random() < 0.5, crouch: random() < 0.2, yaw: random() * 6.3 };
-      s = run(s, 1, () => ({ ...keys, jump: random() < 0.2 }), world);
+      const input = { forward: false, backward: false, left: false, right: false, sprint: false, crouch: false, firing: false, ads: false, yaw: 0, ...keys, jump: random() < 0.2 };
+      const crowd = i % 4 === 0 ? [vec3(s.position.x + random() - 0.5, s.position.y, s.position.z + random() - 0.5)] : [];
+      s = stepPlayerMovement(s, input, movement, world, { ...ctx, neighbours: crowd }, DT);
       const { x, y, z } = s.position;
       const r = movement.playerRadius - 1e-6;
       const h = movement.standHeight * (s.crouching ? movement.crouchHeightScale : 1) - 1e-6;
       const inside = world.colliders.find((c) =>
         x + r > c.min.x && x - r < c.max.x && z + r > c.min.z && z - r < c.max.z && y + h > c.min.y && y + 1e-6 < c.max.y);
-      expect(inside, `tick ${i} at ${x},${y},${z}`).toBeUndefined();
+      if (inside) throw new Error(`tick ${i} at ${x},${y},${z} inside ${JSON.stringify(inside)}`);
     }
   });
 });

@@ -1,6 +1,6 @@
 import type { InputKeys } from "@nightfall/protocol";
 import { sanitizeKeys, type Look } from "@nightfall/shared";
-import { store } from "../state/store";
+import { ACTION_KEYS, keyFor, store } from "../state/store";
 
 const RADIANS_PER_PIXEL = 0.0022;
 
@@ -30,10 +30,12 @@ export class InputManager {
     window.addEventListener("keydown", (e) => {
       if (!this.locked) return;
       e.preventDefault();
-      if (!e.repeat) this.press(e.code);
+      const code = this.actionFor(e.code);
+      if (!e.repeat && code) this.press(code);
     });
     window.addEventListener("keyup", (e) => {
-      this.release(e.code);
+      const code = this.actionFor(e.code);
+      if (code) this.release(code);
     });
     canvas.addEventListener("mousedown", (e) => {
       if (this.locked) this.press(`Mouse${e.button}`);
@@ -45,6 +47,12 @@ export class InputManager {
     document.addEventListener("mousemove", (e) => {
       if (this.locked) this.turn(e.movementX, e.movementY);
     });
+  }
+
+  /** Translates a physical key to the default key of the action it is bound to. */
+  private actionFor(code: string): string | null {
+    const bound = ACTION_KEYS.find((a) => keyFor(a) === code);
+    return bound ?? ((ACTION_KEYS as string[]).includes(code) ? null : code);
   }
 
   /** Turns the view by a distance in (mouse) pixels. */

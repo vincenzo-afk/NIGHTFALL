@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import type { GraphicsQuality, MapConfig } from "@nightfall/protocol";
 import { config } from "../config";
-import { buildMap } from "../procedural/maps/buildMap";
+import { buildMap, buildSky, disposeMap, paintSky } from "../procedural/maps/buildMap";
+import { THEMES } from "../procedural/maps/themes";
 import { setDetailedMaterials } from "../procedural/materials";
 import { store } from "../state/store";
 import { ResolutionScaler } from "./ResolutionScaler";
 
-const HAZE = 0xd9b68c;
 /** Drawn in its own pass over the world, so the held weapon never sinks into walls. */
 export const VIEWMODEL_LAYER = 1;
 
@@ -36,13 +36,18 @@ export class SceneManager {
   readonly camera = new THREE.PerspectiveCamera(80, 1, 0.02, 100);
   readonly renderer: THREE.WebGLRenderer;
   readonly quality = pickQuality();
+  readonly preset = config.graphics[this.quality];
   private readonly scaler: ResolutionScaler;
+  private readonly sky: ReturnType<typeof buildSky>;
+  private readonly ambient = new THREE.HemisphereLight();
+  private readonly sun = new THREE.DirectionalLight();
+  private level: THREE.Group | null = null;
   private readonly shadowIntervalMs: number;
   private shadowsAt = 0;
   hasViewmodel = false;
 
   constructor(canvas: HTMLCanvasElement, map: MapConfig) {
-    const preset = config.graphics[this.quality];
+    const { preset } = this;
     setDetailedMaterials(preset.standardMaterials);
     this.camera.far = preset.drawDistance;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: preset.standardMaterials, powerPreference: "high-performance" });
@@ -55,26 +60,19 @@ export class SceneManager {
     this.renderer.shadowMap.enabled = preset.shadowMapSize > 0;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
-    this.renderer.setClearColor(HAZE);
     this.renderer.autoClear = false;
-    if (preset.fog) this.scene.fog = new THREE.Fog(HAZE, 35, preset.drawDistance);
-    const sky = new THREE.HemisphereLight(0xcfe0f5, 0x8a6a48, 1.5);
-    sky.layers.enable(VIEWMODEL_LAYER);
-    this.scene.add(sky);
-
-    const sun = new THREE.DirectionalLight(0xffe2b8, 3.2);
+    if (preset.fog) this.scene.fog = new THREE.Fog(0, 35, preset.drawDistance);
+    this.sky = buildSky(preset.drawDistance * 0.9);
+    const { ambient, sun } = this;
+    ambient.layers.enable(VIEWMODEL_LAYER);
     sun.layers.enable(VIEWMODEL_LAYER);
-    sun.position.set(28, 42, 18);
     sun.castShadow = preset.shadowMapSize > 0;
     sun.shadow.mapSize.set(preset.shadowMapSize, preset.shadowMapSize);
-    Object.assign(sun.shadow.camera, { left: -44, right: 44, top: 44, bottom: -44, near: 1, far: 110 });
+    Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 1, far: 120 });
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.06;
-    const level = buildMap(map);
-    this.scene.add(sun, level, this.camera);
-    // Nothing in the map moves, so skip rebuilding its matrices every frame.
-    level.updateMatrixWorld(true);
-    level.traverse((node) => (node.matrixAutoUpdate = node.matrixWorldAutoUpdate = false));
+    this.scene.add(this.sky, ambient, sun, this.camera);
+    this.setMap(map);
 
     const resize = () => {
       this.renderer.setSize(innerWidth, innerHeight, false);
@@ -83,6 +81,26 @@ export class SceneManager {
     };
     addEventListener("resize", resize);
     resize();
+  }
+
+  /** Swaps the level and its light; the previous one is freed. */
+  setMap(map: MapConfig): void {
+    if (this.level) disposeMap(this.level);
+    const { sky, ambient, sun } = THEMES[map.theme];
+    paintSky(this.sky, sky);
+    this.scene.fog?.color.setHex(sky.horizon);
+    this.renderer.setClearColor(sky.horizon);
+    this.ambient.color.setHex(ambient.sky);
+    this.ambient.groundColor.setHex(ambient.ground);
+    this.ambient.intensity = ambient.intensity;
+    this.sun.color.setHex(sun.color);
+    this.sun.intensity = sun.intensity;
+    this.sun.position.set(...sun.position);
+    this.level = buildMap(map, this.preset.groundScatter);
+    this.scene.add(this.level);
+    // Nothing in the map moves, so skip rebuilding its matrices every frame.
+    this.level.updateMatrixWorld(true);
+    this.level.traverse((node) => (node.matrixAutoUpdate = node.matrixWorldAutoUpdate = false));
   }
 
   setFov(fov: number): void {
@@ -97,6 +115,7 @@ export class SceneManager {
       this.shadowsAt = now;
       this.renderer.shadowMap.needsUpdate = true;
     }
+    this.sky.position.copy(this.camera.position);
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
     if (!this.hasViewmodel) return;

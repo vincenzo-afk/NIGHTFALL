@@ -243,6 +243,15 @@ export function clusterSimplify(source: THREE.BufferGeometry, cell: number): THR
   return out;
 }
 
+const distant = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+
+/** Simplified copy of a shared model for players far away, built once per model. */
+export function distantVersion(geometry: THREE.BufferGeometry, cell: number): THREE.BufferGeometry {
+  let far = distant.get(geometry);
+  if (!far) distant.set(geometry, (far = clusterSimplify(geometry.index ? geometry.toNonIndexed() : geometry, cell)));
+  return far;
+}
+
 /** Canvas noise texture shared by the map surfaces. */
 export function noiseTexture(base: string, strength: number, draw?: (ctx: CanvasRenderingContext2D, size: number) => void) {
   const size = 256;

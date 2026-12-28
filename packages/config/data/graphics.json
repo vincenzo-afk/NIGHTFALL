@@ -1,10 +1,12 @@
 {
   "low": {
-    "shadowMapSize": 0, "drawDistance": 50, "fog": false, "standardMaterials": false,
-    "maxPixelRatio": 1.25, "minPixelRatio": 0.45, "targetFps": 90, "shadowUpdatesPerSec": 30
+    "shadowMapSize": 0, "drawDistance": 95, "fog": false, "standardMaterials": false,
+    "maxPixelRatio": 1.25, "minPixelRatio": 0.45, "targetFps": 90, "shadowUpdatesPerSec": 30,
+    "characterDetailDistance": 9, "groundScatter": 0, "maxBodies": 3
   },
   "medium": {
     "shadowMapSize": 1024, "drawDistance": 100, "fog": true, "standardMaterials": true,
-    "maxPixelRatio": 1.5, "minPixelRatio": 0.7, "targetFps": 90, "shadowUpdatesPerSec": 30
+    "maxPixelRatio": 1.5, "minPixelRatio": 0.7, "targetFps": 90, "shadowUpdatesPerSec": 30,
+    "characterDetailDistance": 16, "groundScatter": 12, "maxBodies": 6
   }
 }

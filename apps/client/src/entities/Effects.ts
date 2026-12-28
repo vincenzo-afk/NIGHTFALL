@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { groundHeight, type WorldGeometry } from "@nightfall/shared";
 import { detailedMaterials } from "../procedural/materials";
 
 /** Star-shaped burst with a bright core. */
@@ -29,8 +30,20 @@ function flashTexture(): THREE.CanvasTexture {
 
 const TRACERS = 48;
 const SPARKS = 256;
+const CASINGS = 24;
+const CASING_SECONDS = 2;
+const UNIT_SCALE = new THREE.Vector3(1, 1, 1);
 
-/** Pooled tracers, impact sparks and muzzle flashes: three draw calls in total. */
+interface Casing {
+  position: THREE.Vector3;
+  velocity: THREE.Vector3;
+  spin: THREE.Vector3;
+  turn: THREE.Euler;
+  floor: number;
+  life: number;
+}
+
+/** Pooled tracers, sparks, bullet casings and muzzle flashes: four draw calls in total. */
 export class Effects {
   readonly root = new THREE.Group();
   private readonly tracerLife = new Float32Array(TRACERS);
@@ -44,6 +57,15 @@ export class Effects {
   private readonly sparkLife = new Float32Array(SPARKS);
   private readonly sparks: THREE.Points;
   private nextSpark = 0;
+
+  private casings: Casing[] = [];
+  private readonly casingMesh = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.0055, 0.0055, 0.032, 6),
+    new THREE.MeshLambertMaterial({ color: 0xd9a441, emissive: 0x4a3208 }),
+    CASINGS,
+  );
+  private readonly matrix = new THREE.Matrix4();
+  private readonly quaternion = new THREE.Quaternion();
 
   private readonly flash: THREE.Sprite;
   /** A light costs every pixel on screen, so simple presets only get the sprite. */
@@ -67,7 +89,8 @@ export class Effects {
     this.flash = new THREE.Sprite(
       new THREE.SpriteMaterial({ map: flashTexture(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }),
     );
-    this.root.add(this.tracers, this.sparks, this.flash);
+    this.casingMesh.frustumCulled = this.casingMesh.visible = false;
+    this.root.add(this.tracers, this.sparks, this.flash, this.casingMesh);
     if (this.light) this.root.add(this.light);
   }
 
@@ -89,6 +112,41 @@ export class Effects {
     }
   }
 
+  /** Throws a spent casing to the shooter's right; it bounces and comes to rest. */
+  casing(at: THREE.Vector3, yaw: number, world: WorldGeometry): void {
+    if (this.casings.length >= CASINGS) this.casings.shift();
+    const side = 1.6 + Math.random() * 0.8;
+    this.casings.push({
+      position: at.clone(),
+      velocity: new THREE.Vector3(Math.cos(yaw) * side, 1.8 + Math.random() * 0.8, -Math.sin(yaw) * side),
+      spin: new THREE.Vector3(12 + Math.random() * 16, Math.random() * 10, 14 + Math.random() * 12),
+      turn: new THREE.Euler(Math.random() * 6, yaw, Math.PI / 2),
+      floor: groundHeight(world, at, 0.01) + 0.006,
+      life: CASING_SECONDS,
+    });
+  }
+
+  private updateCasings(dt: number): void {
+    this.casingMesh.visible = this.casings.length > 0;
+    if (this.casings.length === 0) return;
+    this.casings = this.casings.filter((c) => (c.life -= dt) > 0);
+    this.casingMesh.count = this.casings.length;
+    this.casings.forEach((c, i) => {
+      c.velocity.y -= 14 * dt;
+      c.position.addScaledVector(c.velocity, dt);
+      if (c.position.y <= c.floor && c.velocity.y < 0) {
+        c.position.y = c.floor;
+        const resting = c.velocity.y > -0.6;
+        c.velocity.set(c.velocity.x * 0.5, resting ? 0 : c.velocity.y * -0.4, c.velocity.z * 0.5);
+        c.spin.multiplyScalar(resting ? 0 : 0.6);
+        if (resting) c.turn.set(0, c.turn.y, Math.PI / 2);
+      }
+      c.turn.set(c.turn.x + c.spin.x * dt, c.turn.y + c.spin.y * dt, c.turn.z + c.spin.z * dt);
+      this.casingMesh.setMatrixAt(i, this.matrix.compose(c.position, this.quaternion.setFromEuler(c.turn), UNIT_SCALE));
+    });
+    this.casingMesh.instanceMatrix.needsUpdate = true;
+  }
+
   muzzleFlash(at: THREE.Vector3): void {
     this.flash.position.copy(at);
     this.flash.scale.setScalar(0.22 + Math.random() * 0.12);
@@ -99,6 +157,7 @@ export class Effects {
   }
 
   update(dt: number): void {
+    this.updateCasings(dt);
     const fade = Math.exp(-dt * 40);
     this.flash.material.opacity *= fade;
     this.flash.visible = this.flash.material.opacity > 0.02;

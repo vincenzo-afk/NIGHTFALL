@@ -3,15 +3,32 @@ import type { Aabb, Vec3, WorldGeometry } from "../physics/types";
 /** Ray tests. `dir` must be unit length; each returns the entry distance or null. */
 
 export function rayAabb(o: Vec3, d: Vec3, box: Aabb): number | null {
+  // Written out per axis: this runs for every block in every sight check and shot.
   let near = 0;
   let far = Infinity;
-  for (const axis of ["x", "y", "z"] as const) {
-    if (Math.abs(d[axis]) < 1e-9) {
-      if (o[axis] < box.min[axis] || o[axis] > box.max[axis]) return null;
-      continue;
-    }
-    const a = (box.min[axis] - o[axis]) / d[axis];
-    const b = (box.max[axis] - o[axis]) / d[axis];
+  if (Math.abs(d.x) < 1e-9) {
+    if (o.x < box.min.x || o.x > box.max.x) return null;
+  } else {
+    const a = (box.min.x - o.x) / d.x;
+    const b = (box.max.x - o.x) / d.x;
+    near = Math.max(near, Math.min(a, b));
+    far = Math.min(far, Math.max(a, b));
+    if (near > far) return null;
+  }
+  if (Math.abs(d.z) < 1e-9) {
+    if (o.z < box.min.z || o.z > box.max.z) return null;
+  } else {
+    const a = (box.min.z - o.z) / d.z;
+    const b = (box.max.z - o.z) / d.z;
+    near = Math.max(near, Math.min(a, b));
+    far = Math.min(far, Math.max(a, b));
+    if (near > far) return null;
+  }
+  if (Math.abs(d.y) < 1e-9) {
+    if (o.y < box.min.y || o.y > box.max.y) return null;
+  } else {
+    const a = (box.min.y - o.y) / d.y;
+    const b = (box.max.y - o.y) / d.y;
     near = Math.max(near, Math.min(a, b));
     far = Math.min(far, Math.max(a, b));
     if (near > far) return null;
@@ -73,5 +90,12 @@ export function hasLineOfSight(world: WorldGeometry, from: Vec3, to: Vec3): bool
   const v = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
   const dist = Math.hypot(v.x, v.y, v.z);
   if (dist < 1e-6) return true;
-  return raycastWorld(world, from, { x: v.x / dist, y: v.y / dist, z: v.z / dist }, dist) >= dist - 1e-6;
+  const dir = { x: v.x / dist, y: v.y / dist, z: v.z / dist };
+  const limit = dist - 1e-6;
+  if (dir.y < 0 && (world.bounds.min.y - from.y) / dir.y < limit) return false;
+  for (const collider of world.colliders) {
+    const t = rayAabb(from, dir, collider);
+    if (t !== null && t < limit) return false; // one blocker is enough
+  }
+  return true;
 }

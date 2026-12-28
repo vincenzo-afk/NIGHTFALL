@@ -8,10 +8,10 @@ import {
   magazineSize,
   playerHeight,
   type Vec3,
-  type WorldGeometry,
 } from "@nightfall/shared";
+import type { BotGoal, GameMode } from "../modes/GameMode";
+import type { Arena } from "../rooms/arena";
 import type { PlayerEntity } from "../simulation/PlayerEntity";
-import type { NavGrid } from "./NavGrid";
 
 const DEG = Math.PI / 180;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -23,6 +23,9 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export class BotController {
   private seq = 0;
   private path: Vec3[] = [];
+  private enemies: PlayerEntity[] = [];
+  /** Goal the current path leads to; null while roaming. */
+  private goal: BotGoal | null = null;
   private targetId: string | null = null;
   private seenForMs = 0;
   private strafe = 1;
@@ -35,8 +38,6 @@ export class BotController {
 
   constructor(
     private readonly self: PlayerEntity,
-    private readonly nav: NavGrid,
-    private readonly world: WorldGeometry,
     private readonly config: NightfallConfig,
     private readonly difficulty: BotDifficulty,
     private readonly random: () => number,
@@ -45,14 +46,17 @@ export class BotController {
   /** Forget navigation and target state after a respawn. */
   reset(): void {
     this.path = [];
+    this.goal = null;
     this.targetId = null;
     this.seenForMs = 0;
     this.lastPosition = null;
   }
 
-  think(players: Iterable<PlayerEntity>, dt: number, timestampMs: number): InputMessage {
+  think(players: readonly PlayerEntity[], dt: number, timestampMs: number, arena: Arena, mode: GameMode): InputMessage {
     const skill = this.config.bots.difficulties[this.difficulty];
-    const target = this.pickTarget(players);
+    const target = this.pickTarget(players, arena);
+    const goal = mode.botGoal(this.self);
+    this.enemies = players.filter((p) => p !== this.self && (p.team === null || p.team !== this.self.team));
     if (target?.id !== this.targetId) {
       this.targetId = target?.id ?? null;
       this.seenForMs = 0;
@@ -82,6 +86,12 @@ export class BotController {
       const retreating = this.self.health < this.self.cls.hp * this.config.bots.retreatBelowHealthRatio;
       keys.forward = !retreating && distance > weapon.range * 0.6;
       keys.backward = retreating;
+      if (goal?.urgent) {
+        const next = this.nextWaypoint(goal, arena);
+        if (next) this.walkToward(next, keys);
+      } else {
+        this.path = [];
+      }
 
       const off = Math.abs(wrap(aim.yaw - this.self.look.yaw)) + Math.abs(aim.pitch - this.self.look.pitch);
       const ready = this.seenForMs >= skill.reactionMs && off < 8 * DEG && state.reloadLeft === 0;
@@ -89,10 +99,9 @@ export class BotController {
       this.triggerDown = ready && (weapon.fireMode === "auto" || !this.triggerDown);
       keys.firing = this.triggerDown;
       keys.melee = distance < this.config.combat.meleeRange && this.seenForMs >= skill.reactionMs;
-      this.path = [];
     } else {
       this.triggerDown = false;
-      aim = this.followPath(keys);
+      aim = this.followPath(keys, goal, arena);
       keys.reload = state.mag < magazineSize(weapon) * this.config.bots.reloadBelowRatio;
     }
 
@@ -118,14 +127,14 @@ export class BotController {
   }
 
   /** Visible enemies scored by distance and remaining health; sticky on the current target. */
-  private pickTarget(players: Iterable<PlayerEntity>): PlayerEntity | null {
+  private pickTarget(players: Iterable<PlayerEntity>, { world }: Arena): PlayerEntity | null {
     const eye = this.eye(this.self);
     const facing = lookDirection(this.self.look);
     const cosCone = Math.cos((this.config.bots.visionConeDeg / 2) * DEG);
     let best: PlayerEntity | null = null;
     let bestScore = Infinity;
     for (const p of players) {
-      if (p === this.self) continue;
+      if (p === this.self || (p.team !== null && p.team === this.self.team)) continue;
       const distance = this.distanceTo(p.physics.position);
       if (distance > this.config.bots.visionRange) continue;
       const to = this.eye(p);
@@ -133,7 +142,7 @@ export class BotController {
       const len = Math.hypot(v.x, v.y, v.z) || 1;
       const dot = (v.x * facing.x + v.y * facing.y + v.z * facing.z) / len;
       if (dot < cosCone && p.id !== this.targetId) continue;
-      if (!hasLineOfSight(this.world, eye, to)) continue;
+      if (!hasLineOfSight(world, eye, to)) continue;
       const score = distance + (p.health / p.cls.hp) * 10 - (p.id === this.targetId ? 8 : 0);
       if (score < bestScore) {
         bestScore = score;
@@ -162,18 +171,51 @@ export class BotController {
     };
   }
 
-  private followPath(keys: InputMessage["keys"]) {
+  /** Next point on the way to the goal, planning a new path when needed. */
+  private nextWaypoint(goal: BotGoal | null, { nav }: Arena): Vec3 | null {
     const pos = this.self.physics.position;
     const moved = this.lastPosition ? Math.hypot(pos.x - this.lastPosition.x, pos.z - this.lastPosition.z) : 1;
     this.lastPosition = { ...pos };
     this.stuckTicks = moved < 0.02 && this.path.length > 0 ? this.stuckTicks + 1 : 0;
-    if (this.stuckTicks > 10) {
+    const goalMoved = goal && this.goal ? Math.hypot(goal.at.x - this.goal.at.x, goal.at.z - this.goal.at.z) > 2 : goal !== this.goal;
+    if (this.stuckTicks > 10 || goalMoved) {
       this.path = [];
       this.stuckTicks = 0;
     }
-    if (this.path.length === 0) this.path = this.nav.findPath(pos, this.nav.randomPoint(this.random));
+    if (this.path.length === 0) {
+      this.goal = goal && { ...goal, at: { ...goal.at } };
+      this.path = nav.findPath(pos, goal ? this.pointNear(goal) : this.roamPoint(nav));
+    }
     while (this.path[0] && Math.hypot(this.path[0].x - pos.x, this.path[0].z - pos.z) < 0.45) this.path.shift();
-    const next = this.path[0];
+    return this.path[0] ?? null;
+  }
+
+  /** Without an objective a bot mostly looks for a fight, and sometimes just wanders. */
+  private roamPoint(nav: Arena["nav"]): Vec3 {
+    const enemy = this.enemies[Math.floor(this.random() * this.enemies.length)];
+    if (!enemy || this.random() >= this.config.bots.huntChance) return nav.randomPoint(this.random);
+    return this.pointNear({ at: enemy.physics.position, radius: 6, urgent: false });
+  }
+
+  private pointNear({ at, radius }: BotGoal): Vec3 {
+    const r = radius * Math.sqrt(this.random());
+    const a = this.random() * Math.PI * 2;
+    return { x: at.x + Math.cos(a) * r, y: at.y, z: at.z + Math.sin(a) * r };
+  }
+
+  /** Presses the movement keys that lead toward a point without turning. */
+  private walkToward(to: Vec3, keys: InputMessage["keys"]): void {
+    const pos = this.self.physics.position;
+    const off = wrap(Math.atan2(-(to.x - pos.x), -(to.z - pos.z)) - this.self.look.yaw);
+    keys.forward = Math.cos(off) > 0.38;
+    keys.backward = Math.cos(off) < -0.38;
+    keys.left = Math.sin(off) > 0.38;
+    keys.right = Math.sin(off) < -0.38;
+  }
+
+  private followPath(keys: InputMessage["keys"], goal: BotGoal | null, arena: Arena) {
+    const pos = this.self.physics.position;
+    const next = this.nextWaypoint(goal, arena);
     if (!next) return { yaw: this.self.look.yaw, pitch: 0 };
     const yaw = Math.atan2(-(next.x - pos.x), -(next.z - pos.z));
     // Turn first when facing well away, so the bot does not run into walls.

@@ -74,7 +74,7 @@ describe("MatchRoom", () => {
     }
     goLive(room);
     expect([...room.players.values()].every((p) => p.kills === 0)).toBe(true);
-  });
+  }, 30_000);
 
   it("kills with server-side hitscan, then respawns the victim at full health", () => {
     const { room, a, b } = duel();

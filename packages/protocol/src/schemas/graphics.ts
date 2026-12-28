@@ -17,6 +17,12 @@ export const GraphicsPresetSchema = z.object({
   /** Lowest resolution the automatic scaler may drop to while chasing targetFps */
   minPixelRatio: z.number().positive(),
   targetFps: z.number().positive(),
+  /** Players further away than this (meters, at the normal view angle) use a lighter model */
+  characterDetailDistance: z.number().nonnegative(),
+  /** Grass tufts or stones per 100 square meters, decoration only */
+  groundScatter: z.number().nonnegative(),
+  /** Fallen bodies kept in view */
+  maxBodies: z.number().int().nonnegative(),
   /** How often moving shadows are redrawn */
   shadowUpdatesPerSec: z.number().positive(),
 });

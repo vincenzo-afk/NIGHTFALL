@@ -75,6 +75,12 @@ export class AudioEngine {
     this.tone(990, 990, 0.16, 0.25, "triangle", null, 0.08);
   }
 
+  /** Rising notes for good news, falling for bad, one note for neutral. */
+  notice(good: boolean | null): void {
+    const notes = good === null ? [620] : good ? [520, 780] : [420, 290];
+    notes.forEach((f, i) => this.tone(f, f, 0.2, 0.22, "triangle", null, i * 0.11));
+  }
+
   private output(at: Vec3 | null): AudioNode {
     if (!at) return this.master;
     const panner = new PannerNode(this.ctx!, {

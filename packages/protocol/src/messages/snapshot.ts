@@ -49,8 +49,12 @@ export const HardpointZoneSchema = z.object({
   index: z.number().int().nonnegative(),
   position: z.object({ x: z.number(), y: z.number(), z: z.number() }),
   radius: z.number().positive(),
-  /** Which team currently controls the zone, or null when contested. */
+  /** Which team currently controls the zone, or null when nobody does yet. */
   controllingTeam: z.enum(["red", "blue"]).nullable(),
+  /** Both teams are inside: nobody scores. */
+  contested: z.boolean(),
+  /** The team filling captureProgress, or null when nobody is. */
+  capturingTeam: z.enum(["red", "blue"]).nullable(),
   captureProgress: z.number().min(0).max(1),
 });
 
@@ -60,6 +64,9 @@ export const FlagStateSchema = z.object({
   blueCarrierId: z.string().min(1).nullable(),
   redAtHome: z.boolean(),
   blueAtHome: z.boolean(),
+  /** Where each flag stands or lies; follows the carrier while carried. */
+  redPosition: z.object({ x: z.number(), y: z.number(), z: z.number() }),
+  bluePosition: z.object({ x: z.number(), y: z.number(), z: z.number() }),
 });
 
 /** Match status inside a snapshot. */
@@ -80,4 +87,6 @@ export const SnapshotMessageSchema = z.object({
 export type SnapshotMessage = z.infer<typeof SnapshotMessageSchema>;
 export type SnapshotPlayer = z.infer<typeof SnapshotPlayerSchema>;
 export type Team = z.infer<typeof TeamSchema>;
+export type FlagState = z.infer<typeof FlagStateSchema>;
+export type HardpointZone = z.infer<typeof HardpointZoneSchema>;
 export type MatchStatus = z.infer<typeof MatchStatusSchema>;

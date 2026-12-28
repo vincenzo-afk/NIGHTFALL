@@ -122,7 +122,7 @@ describe("MovementConfigSchema", () => {
       gravity: 20,
       tickRate: 20,
       speedValidationTolerance: 1.1,
-      groundAcceleration: 80, groundDeceleration: 110, airAcceleration: 14, stepHeight: 0.45, fallGravityMultiplier: 1.3,
+      groundAcceleration: 80, groundDeceleration: 110, airAcceleration: 14, stepHeight: 0.45, playerSeparationSpeed: 5, fallGravityMultiplier: 1.3,
     });
     expect(result.tickRate).toBe(20);
   });
@@ -142,7 +142,7 @@ describe("MovementConfigSchema", () => {
         gravity: 20,
         tickRate: 0,
         speedValidationTolerance: 1.1,
-      groundAcceleration: 80, groundDeceleration: 110, airAcceleration: 14, stepHeight: 0.45, fallGravityMultiplier: 1.3,
+      groundAcceleration: 80, groundDeceleration: 110, airAcceleration: 14, stepHeight: 0.45, playerSeparationSpeed: 5, fallGravityMultiplier: 1.3,
       }),
     ).toThrow();
   });
@@ -157,6 +157,8 @@ describe("MatchConfigSchema", () => {
       botDifficulty: "normal",
       hardpointRotationSec: 60,
       hardpointZonesPerMatch: 3,
+      hardpointCaptureSec: 1.5, hardpointPointsPerSec: 2, flagReachMeters: 1.4, flagReturnSec: 20, mapVoteSettledSec: 3,
+      objectiveScores: { flagCapture: 5, flagReturn: 2, hardpointSecure: 2 },
       mapVoteSec: 15,
       publicMaxPlayers: 8,
       privateMaxPlayers: 12,
@@ -174,6 +176,8 @@ describe("MatchConfigSchema", () => {
         botDifficulty: "impossible",
         hardpointRotationSec: 60,
         hardpointZonesPerMatch: 3,
+        hardpointCaptureSec: 1.5, hardpointPointsPerSec: 2, flagReachMeters: 1.4, flagReturnSec: 20, mapVoteSettledSec: 3,
+        objectiveScores: { flagCapture: 5, flagReturn: 2, hardpointSecure: 2 },
         mapVoteSec: 15,
         publicMaxPlayers: 8,
         privateMaxPlayers: 12,

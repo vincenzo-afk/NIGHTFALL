@@ -19,7 +19,9 @@ import type { MovementContext, MovementInput, PlayerPhysicsState, Vec3, WorldGeo
  * - Ground velocity ramps toward the wished velocity over about two ticks.
  * - Air steering bends a jump but never exceeds the normal move speed, so
  *   chained jumps gain nothing.
- * - Low ledges are stepped onto; running into a wall kills speed into it.
+ * - Low ledges are stepped onto and walked down without leaving the ground;
+ *   running into a wall kills speed into it.
+ * - Players push each other apart instead of overlapping.
  * - Sprinting disables firing; ADS is not allowed while sprinting (enforced here
  *   AND validated server-side in validation.ts).
  * - Jump is a fixed height, boosted slightly while sprinting.
@@ -81,9 +83,65 @@ export function stepPlayerMovement(
   // Integrate position on the fixed timestep.
   next.position = addVec3(next.position, scaleVec3(next.velocity, dt));
 
-  resolveCollisions(next, state.position, state.crouching, config, world);
+  separate(next.position, state.position, ctx.neighbours ?? [], config, dt);
+
+  // Only blocks near this step can matter, and most of a map is not.
+  const reach = config.playerRadius + 0.05;
+  const lo = (a: number, b: number) => Math.min(a, b) - reach;
+  const hi = (a: number, b: number) => Math.max(a, b) + reach;
+  const from = state.position;
+  const to = next.position;
+  const near = {
+    bounds: world.bounds,
+    colliders: world.colliders.filter(
+      (c) => c.min.x < hi(from.x, to.x) && c.max.x > lo(from.x, to.x) && c.min.z < hi(from.z, to.z) && c.max.z > lo(from.z, to.z),
+    ),
+  };
+  resolveCollisions(next, from, state.crouching, config, near);
+
+  // Walking off a stair or low ledge keeps the feet on the ground.
+  if (state.grounded && !next.grounded && !input.jump && next.velocity.y <= 0) {
+    const floor = groundHeight(near, next.position, config.playerRadius);
+    if (next.position.y - floor <= config.stepHeight) {
+      next.position.y = floor;
+      next.grounded = true;
+    }
+  }
 
   return next;
+}
+
+/** Pushes the player out of anyone they overlap, at a limited speed so it never jolts. */
+function separate(at: Vec3, prev: Vec3, others: readonly Vec3[], config: MovementConfig, dt: number): void {
+  const gap = config.playerRadius * 2;
+  let x = 0;
+  let z = 0;
+  for (const other of others) {
+    if (Math.abs(other.y - prev.y) >= config.standHeight) continue;
+    const dx = prev.x - other.x;
+    const dz = prev.z - other.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance >= gap || distance < 1e-3) continue;
+    const depth = (gap - distance) / distance;
+    x += dx * depth;
+    z += dz * depth;
+  }
+  const push = Math.hypot(x, z);
+  if (push === 0) return;
+  const k = Math.min(1, (config.playerSeparationSpeed * dt) / push);
+  at.x += x * k;
+  at.z += z * k;
+}
+
+/** Height of the highest surface at or below `at`, under a footprint of `radius`. */
+export function groundHeight(world: WorldGeometry, at: Vec3, radius: number): number {
+  let floor = world.bounds.min.y;
+  for (const { min, max } of world.colliders) {
+    if (max.y <= at.y && max.y > floor && at.x + radius > min.x && at.x - radius < max.x && at.z + radius > min.z && at.z - radius < max.z) {
+      floor = max.y;
+    }
+  }
+  return floor;
 }
 
 /** Moves horizontal velocity toward a target by at most `maxDelta`. */
@@ -331,10 +389,10 @@ function resolveYAxis(
       continue;
     }
     // Ceiling: rising (vy > 0) into a surface whose bottom the head was at or
-    // below last tick. A stationary player under a low ceiling is not pushed
+    // below last tick and has now reached. A stationary player under a low ceiling is not pushed
     // (that case is handled by the uncrouch headroom block above). Kill upward
     // velocity so the player doesn't jitter against the ceiling.
-    if (vy > 0 && prevHead <= collider.min.y) {
+    if (vy > 0 && prevHead <= collider.min.y && next.position.y + height > collider.min.y) {
       next.position.y = collider.min.y - height;
       next.velocity.y = 0;
     }

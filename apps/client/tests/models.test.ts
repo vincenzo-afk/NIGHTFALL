@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { config } from "../src/config";
 import { buildCharacter } from "../src/procedural/characters";
 import { setDetailedMaterials } from "../src/procedural/materials";
+import { ANIMALS, columnGeometry, scatterGeometry, treeGeometry } from "../src/procedural/maps/props";
 import { farWeaponMesh, weaponMesh } from "../src/procedural/weapons/weaponMeshes";
 
 setDetailedMaterials(false); // no canvas textures outside a browser
@@ -44,5 +45,33 @@ describe("model budgets", () => {
     const outfit = { headId: "hood", dyeId: "olive-drab" };
     const [a, b] = [buildCharacter("phantom", outfit), buildCharacter("phantom", outfit)];
     expect((a.head as THREE.Mesh).geometry).toBe((b.head as THREE.Mesh).geometry);
+  });
+
+  it("draws distant players with a much lighter body of the same size", () => {
+    const rig = buildCharacter("sentinel", { headId: "tactical-helmet", dyeId: "olive-drab" }, "red");
+    const near = cost(rig.root).triangles;
+    const box = () => new THREE.Box3().setFromObject(rig.root).getSize(new THREE.Vector3());
+    const size = box();
+    rig.setFar(true);
+    expect(cost(rig.root).triangles).toBeLessThan(near * 0.5);
+    expect(box().distanceTo(size)).toBeLessThan(0.08);
+    rig.setFar(false);
+    expect(cost(rig.root).triangles).toBe(near);
+  });
+
+  it("keeps map props light and inside a sensible box", () => {
+    const models = { elephant: ANIMALS[0](), giraffe: ANIMALS[1](), column: columnGeometry(), tree: treeGeometry(), grass: scatterGeometry("grass"), stones: scatterGeometry("stones") };
+    for (const [name, geometry] of Object.entries(models)) {
+      const { triangles } = cost(new THREE.Mesh(geometry));
+      expect(triangles, name).toBeLessThan(name === "grass" || name === "stones" ? 60 : 2500);
+    }
+    // Solid props must fill the collider they stand for, give or take a tail or a tusk.
+    for (const name of ["elephant", "giraffe", "column"] as const) {
+      const size = new THREE.Box3().setFromBufferAttribute(models[name].getAttribute("position") as THREE.BufferAttribute).getSize(new THREE.Vector3());
+      for (const axis of ["x", "y", "z"] as const) {
+        expect(size[axis], `${name} ${axis}`).toBeGreaterThan(0.75);
+        expect(size[axis], `${name} ${axis}`).toBeLessThan(1.25);
+      }
+    }
   });
 });

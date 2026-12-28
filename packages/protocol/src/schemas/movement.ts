@@ -33,6 +33,8 @@ export const MovementConfigSchema = z.object({
   airAcceleration: z.number().nonnegative(),
   /** Ledges up to this height in meters are stepped onto without jumping */
   stepHeight: z.number().nonnegative(),
+  /** How fast overlapping players are pushed apart, m/s */
+  playerSeparationSpeed: z.number().nonnegative(),
   /** Extra gravity on the way down, for a less floaty jump */
   fallGravityMultiplier: z.number().min(1),
   /** Gravity in m/s^2 */

@@ -2,10 +2,12 @@ import * as THREE from "three";
 import type { EquippedCosmetics, SnapshotPlayer } from "@nightfall/protocol";
 import { config } from "../config";
 import { buildCharacter, type CharacterRig } from "../procedural/characters";
+import { TEAM_COLOR, type TeamId } from "../state/store";
+import { distantVersion } from "../procedural/geometry";
 import { ANKLE, HIP_HEIGHT, SHIN, THIGH } from "../procedural/characters/humanoid";
 import { farWeaponMesh, muzzleOffset, weaponMesh } from "../procedural/weapons/weaponMeshes";
 
-function nameplate(text: string): THREE.Sprite {
+function nameplate(text: string, color: string, throughWalls: boolean): THREE.Sprite {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 48;
@@ -14,12 +16,12 @@ function nameplate(text: string): THREE.Sprite {
   ctx.textAlign = "center";
   ctx.lineWidth = 6;
   ctx.strokeStyle = "rgba(0,0,0,.75)";
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = color;
   ctx.strokeText(text, 128, 34);
   ctx.fillText(text, 128, 34);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthWrite: false }));
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthWrite: false, depthTest: !throughWalls }));
   sprite.scale.set(1.3, 0.24, 1);
   return sprite;
 }
@@ -29,6 +31,8 @@ export type BodyPose = Pick<SnapshotPlayer, "weaponId" | "position" | "velocity"
 
 const STEP_LENGTH = 0.36;
 const STEP_LIFT = 0.13;
+/** Grid a distant gun snaps to, in meters. */
+const FAR_GUN_CELL = 0.035;
 
 /** Another player's (or the menu preview's) animated body. */
 export class RemotePlayer {
@@ -36,6 +40,9 @@ export class RemotePlayer {
   private readonly rig: CharacterRig;
   private readonly plate: THREE.Sprite | null;
   private weaponId = "";
+  private gun: THREE.Mesh | null = null;
+  private gunNear: THREE.BufferGeometry | null = null;
+  private far = false;
   private phase = 0;
   private time = Math.random() * 10;
   private crouch = 0;
@@ -48,11 +55,22 @@ export class RemotePlayer {
     readonly cosmetics: EquippedCosmetics,
     label: string | null,
     private readonly closeUp = false,
+    readonly team: TeamId | null = null,
+    /** Teammates' names show through walls. */
+    friendly = false,
   ) {
-    this.rig = buildCharacter(classId, cosmetics);
+    this.rig = buildCharacter(classId, cosmetics, team);
     this.root = this.rig.root;
-    this.plate = label ? nameplate(label) : null;
+    this.plate = label ? nameplate(label, team ? TEAM_COLOR[team].light : "#fff", friendly) : null;
     if (this.plate) this.root.add(this.plate);
+  }
+
+  /** Switches to the lighter model for players far from the camera. */
+  setFar(far: boolean): void {
+    if (far === this.far) return;
+    this.far = far;
+    this.rig.setFar(far);
+    this.showGun();
   }
 
   private setWeapon(id: string): void {
@@ -61,7 +79,18 @@ export class RemotePlayer {
     const { primarySkinId, secondarySkinId } = this.cosmetics;
     const skin = config.weapons[id]?.slot === "secondary" ? secondarySkinId : primarySkinId;
     this.rig.hands.clear();
-    this.rig.hands.add(this.closeUp ? weaponMesh(id, skin) : farWeaponMesh(id, skin));
+    if (this.closeUp) {
+      this.rig.hands.add(weaponMesh(id, skin));
+      return;
+    }
+    this.gun = farWeaponMesh(id, skin);
+    this.gunNear = this.gun.geometry;
+    this.rig.hands.add(this.gun);
+    this.showGun();
+  }
+
+  private showGun(): void {
+    if (this.gun && this.gunNear) this.gun.geometry = this.far ? distantVersion(this.gunNear, FAR_GUN_CELL) : this.gunNear;
   }
 
   update(p: BodyPose, dt: number): void {
@@ -112,8 +141,10 @@ export class RemotePlayer {
     });
 
     const lean = -Math.min(0.16, Math.max(-0.08, this.moveForward * 0.11));
-    torso.rotation.set(p.pitch * 0.75 - this.crouch * 0.45 + lean, 0, -this.moveRight * 0.05);
-    head.rotation.x = p.pitch * 0.25 + this.crouch * 0.45 - lean;
+    torso.rotation.set(p.pitch * 0.75 - this.crouch * 0.32 + lean, 0, -this.moveRight * 0.05);
+    head.rotation.x = p.pitch * 0.25 + this.crouch * 0.32 - lean;
+    // Keep the gun pointing where the player looks while the body leans.
+    hands.rotation.x = head.rotation.x;
     hands.position.y = 0.36 + breath;
     if (this.plate) this.plate.position.y = 2.05 - this.crouch * 0.75;
   }

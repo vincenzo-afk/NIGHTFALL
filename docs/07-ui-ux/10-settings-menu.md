@@ -8,6 +8,9 @@ Graphics quality preset (Low–Ultra), audio master volume and per-channel volum
 (separate horizontal/vertical multipliers), FOV slider (70–110°), fully rebindable keys for all
 actions, crosshair color selection. All settings persist to localStorage via `useSettingsStore`
 (02-tech-stack/08-state-management.md) and are guest-mode-safe (no account required).
+Built so far (2026-12-29): key rebinding for all listed actions, saved on the device. Choosing a key
+that is already used swaps the two actions.
+
 ## AI Agent Failure Modes & Implementation Guardrails
 
 Common mistakes AI coding agents make on this file's subject area, and the guardrail to enforce instead:

@@ -16,6 +16,9 @@ isolated — see 02-tech-stack/03-backend-architecture.md.
 
 After each match, a 15-second map vote (Rustpoint / Fallen Sanctuary / Emerald Park) selects the
 next map; majority wins, ties broken randomly.
+All four modes are playable (owner decision, 2026-12-29). Team modes run 3v3 filled with bots; flag,
+zone and scoring values live in `packages/config/data/match.json`.
+
 ## AI Agent Failure Modes & Implementation Guardrails
 
 Common mistakes AI coding agents make on this file's subject area, and the guardrail to enforce instead:

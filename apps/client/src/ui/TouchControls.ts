@@ -44,7 +44,7 @@ export class TouchControls {
     this.root.addEventListener("contextmenu", (e) => e.preventDefault());
 
     store.subscribe((s, prev) => {
-      if (s.playing !== prev.playing || s.screen !== prev.screen || s.touch !== prev.touch) this.sync();
+      if (s.playing !== prev.playing || s.screen !== prev.screen || s.touch !== prev.touch || s.status !== prev.status) this.sync();
       // Scoping in or crouching must not carry over into the next life.
       if (s.killedBy && !prev.killedBy) this.resetToggles();
     });
@@ -52,8 +52,9 @@ export class TouchControls {
   }
 
   private sync(): void {
-    const { touch, screen, playing } = store.getState();
-    const show = touch && screen === "playing" && playing;
+    const { touch, screen, playing, status } = store.getState();
+    // Out of the way after the match, so the map vote can be tapped.
+    const show = touch && screen === "playing" && playing && status !== "postgame";
     if (!show) {
       this.resetToggles();
       this.endStick();

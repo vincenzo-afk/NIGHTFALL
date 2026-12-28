@@ -57,4 +57,6 @@ export interface MovementContext {
   classSpeedMultiplier: number;
   weaponMovementPenalty: number;
   weaponAdsSpeedMultiplier: number;
+  /** Feet positions of the other living players, which cannot be walked through. */
+  neighbours?: readonly Vec3[];
 }

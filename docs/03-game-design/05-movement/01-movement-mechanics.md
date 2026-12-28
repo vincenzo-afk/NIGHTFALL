@@ -21,6 +21,9 @@ Ground movement ramps up and brakes over about two ticks, ledges up to `stepHeig
 without jumping, and falling uses slightly stronger gravity than rising (owner decision, 2026-12-28).
 All values live in `packages/config/data/movement.json`. On phones and tablets the same actions come
 from on-screen controls.
+Players are pushed apart gently instead of overlapping (`playerSeparationSpeed`), walking down steps
+keeps players on the ground, and a jump stops at a ceiling only when the head reaches it (2026-12-29).
+
 ## AI Agent Failure Modes & Implementation Guardrails
 
 Common mistakes AI coding agents make on this file's subject area, and the guardrail to enforce instead:

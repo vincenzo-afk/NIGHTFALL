@@ -16,6 +16,10 @@ Four message families, each with a Zod schema in `packages/protocol/schemas/`:
 Every message is `{ type: string, payload: T }` where `T` is the Zod-inferred type for `type`. A
 single `dispatch(type, payload)` function on both ends routes to the correct handler — no ad-hoc
 `socket.on('customEvent', ...)` handlers scattered through the codebase.
+Added 2026-12-29: the join request carries the chosen `mode`; the lobby family has `map-vote-tally`;
+snapshots carry flag positions and each zone's `contested` and `capturingTeam` state; events include
+`flag-drop` and `hardpoint-move`.
+
 ## AI Agent Failure Modes & Implementation Guardrails
 
 Common mistakes AI coding agents make on this file's subject area, and the guardrail to enforce instead:

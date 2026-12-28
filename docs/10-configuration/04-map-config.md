@@ -9,6 +9,9 @@ Defines, per map: spawn points per mode, objective zones (Hardpoint locations, C
 Every field here is Zod-validated at server (and, for client-relevant subsets, client) boot — see
 01-config-system-overview.md. This doc describes the *shape and purpose* of the config file; the
 file itself, not this page, is authoritative for exact current values.
+Added 2026-12-29: `theme`, `paths`, `showcase`, team spawns (`spawnPoints.red` / `blue`),
+`objectives.hardpoints` / `flags`, and block kinds for stairs, hedges, trees, fences, roofs and animals.
+
 ## AI Agent Failure Modes & Implementation Guardrails
 
 Common mistakes AI coding agents make on this file's subject area, and the guardrail to enforce instead:

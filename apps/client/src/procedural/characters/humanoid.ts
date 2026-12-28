@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { loft, PartBuilder, type Paint } from "../geometry";
+import { distantVersion, loft, PartBuilder, type Paint } from "../geometry";
 import { surface } from "../materials";
 import { headGeometry } from "./heads";
 
@@ -28,6 +28,8 @@ export interface CharacterRig {
   legs: [left: Leg, right: Leg];
   /** Weapon attaches here. */
   hands: THREE.Group;
+  /** Swaps between the full model and a light one for distant players. */
+  setFar(far: boolean): void;
 }
 
 export const HIP_HEIGHT = 0.9;
@@ -211,6 +213,9 @@ function footGeometry(): THREE.BufferGeometry {
 }
 
 type BodyPart = "torso" | "head" | "leftThigh" | "rightThigh" | "shin" | "foot";
+/** Grid the distant version of a body snaps to, in meters. */
+const FAR_CELL = 0.05;
+
 /** Built once per outfit and shared by every player wearing it. */
 const cache = new Map<string, Record<BodyPart, THREE.BufferGeometry>>();
 let material: THREE.Material | undefined;
@@ -236,10 +241,12 @@ function bodyGeometry(look: CharacterLook): Record<BodyPart, THREE.BufferGeometr
 export function buildHumanoid(look: CharacterLook): CharacterRig {
   const mat = (material ??= surface({ vertexColors: true, roughness: 0.82 }));
   const g = bodyGeometry(look);
+  const parts: { mesh: THREE.Mesh; near: THREE.BufferGeometry }[] = [];
   const mesh = (geometry: THREE.BufferGeometry, y: number) => {
     const m = new THREE.Mesh(geometry, mat);
     m.castShadow = true;
     m.position.y = y;
+    parts.push({ mesh: m, near: geometry });
     return m;
   };
   const root = new THREE.Group();
@@ -259,5 +266,11 @@ export function buildHumanoid(look: CharacterLook): CharacterRig {
   };
   const legs: [Leg, Leg] = [leg(g.leftThigh, -0.095), leg(g.rightThigh, 0.095)];
   root.add(torso, legs[0].thigh, legs[1].thigh);
-  return { root, torso, head, legs, hands };
+  let isFar = false;
+  const setFar = (far: boolean) => {
+    if (far === isFar) return;
+    isFar = far;
+    for (const p of parts) p.mesh.geometry = far ? distantVersion(p.near, FAR_CELL) : p.near;
+  };
+  return { root, torso, head, legs, hands, setFar };
 }

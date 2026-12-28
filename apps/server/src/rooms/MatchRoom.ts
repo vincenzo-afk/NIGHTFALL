@@ -4,31 +4,34 @@ import type {
   Envelope,
   EquippedCosmetics,
   EventMessage,
+  GameMode as GameModeId,
   InputMessage,
   KillEvent,
   MapConfig,
   MatchStatus,
   RoomState,
   SnapshotMessage,
+  VoteMapId,
 } from "@nightfall/protocol";
 import {
   applyLook,
-  buildWorld,
   movementContext,
   resolveCosmetics,
   sanitizeKeys,
   stepPlayerMovement,
   stepWeapon,
   tickDeltaSeconds,
-  type WorldGeometry,
+  type Vec3,
 } from "@nightfall/shared";
 import { BotController } from "../bots/BotController";
-import { NavGrid } from "../bots/NavGrid";
+import { createMode } from "../modes";
 import type { GameMode } from "../modes/GameMode";
-import { FreeForAll } from "../modes/freeforall";
 import { resolveHitscan, resolveMelee, type ShotResult, type TargetPose } from "../simulation/HitResolver";
-import { PlayerEntity } from "../simulation/PlayerEntity";
+import { PlayerEntity, type TeamId } from "../simulation/PlayerEntity";
 import { chooseSpawn } from "../simulation/spawn";
+import { arenaFor, type Arena } from "./arena";
+import { MapVote } from "./MapVote";
+import { botsNeeded, countTeams, TEAMS, teamForHuman } from "./teams";
 
 /** Inputs one player may catch up on in a single tick after a network stall. */
 const MAX_INPUT_BURST = 4;
@@ -48,7 +51,9 @@ export interface MatchRoomOptions {
   id: string;
   name: string;
   code: string | null;
+  /** Map of the first match; later ones are voted on. */
   map: MapConfig;
+  mode?: GameModeId;
   config: NightfallConfig;
   botDifficulty: BotDifficulty;
   send: Send;
@@ -64,9 +69,9 @@ export class MatchRoom {
   status: MatchStatus = "pregame";
 
   private readonly bots = new Map<string, BotController>();
-  private readonly world: WorldGeometry;
-  private readonly nav: NavGrid;
-  private readonly mode: GameMode;
+  private arena: Arena;
+  private mode: GameMode;
+  private vote: MapVote | null = null;
   private readonly config: NightfallConfig;
   private readonly random: () => number;
   private readonly dt: number;
@@ -83,12 +88,27 @@ export class MatchRoom {
     this.config = options.config;
     this.random = options.random ?? Math.random;
     this.dt = tickDeltaSeconds(this.config.movement);
-    this.world = buildWorld(options.map);
-    const { playerRadius, standHeight } = this.config.movement;
-    this.nav = new NavGrid(this.world, options.map.navCellSize, playerRadius, standHeight);
-    this.mode = new FreeForAll(this.config.match.scoreLimits.ffa);
+    this.arena = arenaFor(options.map, this.config);
+    this.mode = this.newMode();
     this.maxPlayers = this.code ? this.config.match.privateMaxPlayers : this.config.match.publicMaxPlayers;
     this.phaseLeft = this.config.match.preMatchCountdownSec;
+  }
+
+  get modeId(): GameModeId {
+    return this.options.mode ?? "ffa";
+  }
+
+  get mapId(): string {
+    return this.arena.map.id;
+  }
+
+  private newMode(): GameMode {
+    return createMode(this.modeId, {
+      config: this.config,
+      map: this.arena.map,
+      world: this.arena.world,
+      emit: (payload) => this.event({ kind: "objective", payload }),
+    });
   }
 
   get humanCount(): number {
@@ -100,15 +120,28 @@ export class MatchRoom {
   }
 
   addHuman(id: string, username: string, classId: string, cosmetics?: EquippedCosmetics): void {
-    this.addPlayer(id, username, false, classId, cosmetics);
+    const team = this.mode.teams ? teamForHuman(this.players.values()) : null;
+    this.addPlayer(id, username, false, team, classId, cosmetics);
     this.balanceBots();
     this.broadcastRoomState();
   }
 
   removePlayer(id: string): void {
-    if (!this.players.delete(id)) return;
+    if (!this.dropPlayer(id)) return;
+    if (this.vote) {
+      this.vote.remove(id);
+      this.broadcastTally();
+    }
     this.balanceBots();
     this.broadcastRoomState();
+  }
+
+  /** Votes for the next map; ignored outside the post-match vote. */
+  castVote(id: string, mapId: VoteMapId): void {
+    if (!this.vote || !this.players.has(id) || !this.vote.cast(id, mapId)) return;
+    this.broadcastTally();
+    // Nobody is left to wait for once every human has voted.
+    if (this.vote.size >= this.humanCount) this.phaseLeft = Math.min(this.phaseLeft, this.config.match.mapVoteSettledSec);
   }
 
   handleInput(id: string, input: InputMessage): void {
@@ -120,19 +153,22 @@ export class MatchRoom {
     this.phaseLeft = Math.max(0, this.phaseLeft - this.dt);
 
     if (this.status === "live") {
+      const everyone = [...this.players.values()];
       for (const [id, bot] of this.bots) {
-        this.players.get(id)!.enqueue(bot.think(this.players.values(), this.dt, this.tickCount * this.dt * 1000));
+        this.players.get(id)!.enqueue(bot.think(everyone, this.dt, this.tickCount * this.dt * 1000, this.arena, this.mode));
       }
       for (const player of this.players.values()) this.processInputs(player);
       this.mode.onTick(this.players.values(), this.dt);
       if (this.phaseLeft <= 1e-9 || this.mode.checkWinCondition(this.players.values())) {
         this.enterPhase("postgame", this.config.match.mapVoteSec);
+        this.vote = new MapVote(this.config.rollout.mapIds as VoteMapId[]);
+        this.broadcastTally();
       }
     } else {
       for (const player of this.players.values()) this.discardInputs(player);
       if (this.phaseLeft <= 1e-9) {
         if (this.status === "pregame") this.startMatch();
-        else this.enterPhase("pregame", this.config.match.preMatchCountdownSec);
+        else this.nextMap();
       } else if (this.status === "pregame") {
         this.announceCountdown();
       }
@@ -146,16 +182,16 @@ export class MatchRoom {
     return {
       tick: this.tickCount,
       timeRemainingSec: Math.ceil(this.phaseLeft - 1e-9),
-      mode: "ffa",
+      mode: this.modeId,
       status: this.status,
-      scoreboard: { red: 0, blue: 0 },
-      hardpointZones: [],
-      flags: null,
+      scoreboard: this.mode.scoreboard(),
+      hardpointZones: this.mode.hardpointZones(),
+      flags: this.mode.flags(),
       players: [...this.players.values()].map((p) => ({
         id: p.id,
         isBot: p.isBot,
         classId: p.cls.id,
-        team: null,
+        team: p.team,
         position: p.physics.position,
         velocity: p.physics.velocity,
         yaw: p.look.yaw,
@@ -182,8 +218,8 @@ export class MatchRoom {
     return {
       roomId: this.id,
       name: this.options.name,
-      mode: "ffa",
-      mapId: this.options.map.id,
+      mode: this.modeId,
+      mapId: this.mapId,
       isPrivate: this.code !== null,
       maxPlayers: this.maxPlayers,
       players: [...this.players.values()].map((p) => ({
@@ -193,7 +229,7 @@ export class MatchRoom {
         isBot: p.isBot,
         classId: p.cls.id,
         cosmetics: p.cosmetics,
-        team: null,
+        team: p.team,
         ready: true,
       })),
       countdownSec: this.status === "pregame" ? Math.ceil(this.phaseLeft) : null,
@@ -211,10 +247,35 @@ export class MatchRoom {
   private startMatch(): void {
     this.enterPhase("live", this.config.match.durationSec);
     this.firstBloodTaken = false;
+    this.mode = this.newMode();
     for (const player of this.players.values()) {
       player.resetStats();
       this.spawn(player);
     }
+  }
+
+  /** Closes the vote and moves everyone to the winning map. */
+  private nextMap(): void {
+    if (this.vote) {
+      const counts = this.vote.counts();
+      const winner = this.vote.winner(this.random);
+      this.vote = null;
+      this.options.send(null, { type: "lobby", payload: { kind: "map-vote-result", payload: { roomId: this.id, counts, winner } } });
+      this.arena = arenaFor(this.config.maps[winner]!, this.config);
+    }
+    this.enterPhase("pregame", this.config.match.preMatchCountdownSec);
+    this.mode = this.newMode();
+    this.history.clear();
+    for (const player of this.players.values()) this.spawn(player);
+    this.broadcastRoomState();
+  }
+
+  private broadcastTally(): void {
+    if (!this.vote) return;
+    this.options.send(null, {
+      type: "lobby",
+      payload: { kind: "map-vote-tally", payload: { roomId: this.id, counts: this.vote.counts() } },
+    });
   }
 
   private announceCountdown(): void {
@@ -226,33 +287,52 @@ export class MatchRoom {
 
   // --- roster ---
 
-  private addPlayer(id: string, username: string, isBot: boolean, classId: string, wanted?: Partial<EquippedCosmetics>): PlayerEntity {
+  private addPlayer(id: string, username: string, isBot: boolean, team: TeamId | null, classId: string, wanted?: Partial<EquippedCosmetics>): PlayerEntity {
     const cosmetics = resolveCosmetics(this.config.cosmetics, classId, wanted);
     const player = new PlayerEntity(id, username, isBot, this.config.classes[classId]!, cosmetics, this.config);
+    player.team = team;
     this.players.set(id, player);
     this.mode.onPlayerJoin(player);
     this.spawn(player);
     return player;
   }
 
-  /** Tops the match up to the fill target, dropping the lowest-score bot when humans join. */
+  private dropPlayer(id: string): boolean {
+    const player = this.players.get(id);
+    if (!player) return false;
+    this.mode.onPlayerLeave(player);
+    this.players.delete(id);
+    this.bots.delete(id);
+    return true;
+  }
+
+  /** Adds or drops bots (lowest score first) to reach the fill target, evenly per team. */
   private balanceBots(): void {
-    const { fillTarget, names } = this.config.bots;
-    while (this.bots.size > 0 && this.players.size > Math.max(fillTarget, this.humanCount)) {
-      const worst = [...this.bots.keys()].map((id) => this.players.get(id)!).sort((a, b) => a.score - b.score)[0]!;
-      this.bots.delete(worst.id);
-      this.players.delete(worst.id);
+    const { fillTarget, teamFillTarget } = this.config.bots;
+    if (!this.mode.teams) {
+      this.setBots(null, this.humanCount > 0 ? Math.max(0, fillTarget - this.humanCount) : 0);
+      return;
     }
-    while (this.players.size < fillTarget && this.humanCount > 0) {
-      const id = `bot-${this.nextBotId++}`;
-      const used = new Set([...this.players.values()].map((p) => p.username));
-      const free = names.filter((n) => !used.has(n));
-      const name = free[Math.floor(this.random() * free.length)] ?? id;
-      const any = <T>(items: T[]): T => items[Math.floor(this.random() * items.length)]!;
-      const { heads, dyes } = this.config.cosmetics;
-      const bot = this.addPlayer(id, name, true, any(this.config.rollout.classIds), { headId: any(heads).id, dyeId: any(dyes).id });
-      this.bots.set(id, new BotController(bot, this.nav, this.world, this.config, this.options.botDifficulty, this.random));
-    }
+    const { red, blue } = countTeams(this.players.values());
+    const needed = botsNeeded({ red: red.humans, blue: blue.humans }, teamFillTarget, this.maxPlayers);
+    for (const team of TEAMS) this.setBots(team, needed[team]);
+  }
+
+  private setBots(team: TeamId | null, count: number): void {
+    const current = [...this.players.values()].filter((p) => p.isBot && p.team === team).sort((a, b) => a.score - b.score);
+    for (const bot of current.slice(0, Math.max(0, current.length - count))) this.dropPlayer(bot.id);
+    for (let i = current.length; i < count; i++) this.addBot(team);
+  }
+
+  private addBot(team: TeamId | null): void {
+    const id = `bot-${this.nextBotId++}`;
+    const used = new Set([...this.players.values()].map((p) => p.username));
+    const free = this.config.bots.names.filter((n) => !used.has(n));
+    const name = free[Math.floor(this.random() * free.length)] ?? id;
+    const any = <T>(items: T[]): T => items[Math.floor(this.random() * items.length)]!;
+    const { heads, dyes } = this.config.cosmetics;
+    const bot = this.addPlayer(id, name, true, team, any(this.config.rollout.classIds), { headId: any(heads).id, dyeId: any(dyes).id });
+    this.bots.set(id, new BotController(bot, this.config, this.options.botDifficulty, this.random));
   }
 
   private broadcastRoomState(): void {
@@ -260,9 +340,14 @@ export class MatchRoom {
   }
 
   private spawn(player: PlayerEntity): void {
-    const enemies = [...this.players.values()].filter((p) => p !== player).map((p) => p.physics.position);
-    player.spawn(chooseSpawn(this.options.map.spawnPoints.ffa, enemies, this.world, this.config, this.random));
+    const enemies = [...this.players.values()].filter((p) => this.areEnemies(player, p)).map((p) => p.physics.position);
+    const { map, world } = this.arena;
+    player.spawn(chooseSpawn(map.spawnPoints[player.team ?? "ffa"], enemies, world, this.config, this.random));
     this.bots.get(player.id)?.reset();
+  }
+
+  private areEnemies(a: PlayerEntity, b: PlayerEntity): boolean {
+    return a !== b && (a.team === null || a.team !== b.team);
   }
 
   // --- per-player simulation ---
@@ -299,8 +384,8 @@ export class MatchRoom {
       player.physics,
       { ...keys, yaw: player.look.yaw },
       this.config.movement,
-      this.world,
-      movementContext(player.cls, weapon),
+      this.arena.world,
+      { ...movementContext(player.cls, weapon), neighbours: this.othersNear(player) },
       this.dt,
     );
 
@@ -311,14 +396,20 @@ export class MatchRoom {
     if (stepped.shot && weapon.hitModel === "hitscan") {
       const targets = this.targetsFor(player, input.timestampMs);
       const result = resolveHitscan(
-        player, weapon, stepped.state.adsProgress, targets, this.world, this.config, this.random,
+        player, weapon, stepped.state.adsProgress, targets, this.arena.world, this.config, this.random,
       );
       this.applyShot(player, weapon.id, result, false);
     } else if (keys.melee && player.meleeCooldown === 0) {
       player.meleeCooldown = this.config.combat.meleeCooldownSec;
-      const result = resolveMelee(player, this.targetsFor(player, input.timestampMs), this.world, this.config);
+      const result = resolveMelee(player, this.targetsFor(player, input.timestampMs), this.arena.world, this.config);
       this.applyShot(player, weapon.id, result, true);
     }
+  }
+
+  private othersNear(player: PlayerEntity): Vec3[] {
+    const others: Vec3[] = [];
+    for (const p of this.players.values()) if (p !== player && p.health > 0) others.push(p.physics.position);
+    return others;
   }
 
   // --- lag compensation ---
@@ -347,7 +438,7 @@ export class MatchRoom {
     const to = this.history.get(base + 1);
     const poses: TargetPose[] = [];
     for (const p of this.players.values()) {
-      if (p === shooter || p.health <= 0) continue;
+      if (!this.areEnemies(shooter, p) || p.health <= 0) continue; // no friendly fire
       const now: TargetPose = { id: p.id, position: p.physics.position, crouching: p.physics.crouching };
       const a = from?.find((h) => h.id === p.id) ?? now;
       const b = to?.find((h) => h.id === p.id) ?? now;
@@ -396,6 +487,7 @@ export class MatchRoom {
     victim.streak = 0;
     killer.streak = this.tickCount - killer.lastKillTick <= ticks(combat.killstreakWindowSec) ? killer.streak + 1 : 1;
     killer.lastKillTick = this.tickCount;
+    const flagCarrierKill = this.mode.isFlagCarrier(victim);
     this.mode.onScoreEvent({ type: "kill", killer, victim });
 
     const isFirstBlood = !this.firstBloodTaken;
@@ -404,7 +496,7 @@ export class MatchRoom {
       killer.streak >= 2 ? STREAK_MEDALS[Math.min(killer.streak - 2, STREAK_MEDALS.length - 1)]! : null;
     this.event({
       kind: "kill",
-      payload: { killerId: killer.id, victimId: victim.id, weaponId, isHeadshot, isFirstBlood, medal, flagCarrierKill: false },
+      payload: { killerId: killer.id, victimId: victim.id, weaponId, isHeadshot, isFirstBlood, medal, flagCarrierKill },
     });
     this.event({
       kind: "death",

@@ -12,6 +12,7 @@
   "groundDeceleration": 110,
   "airAcceleration": 14,
   "stepHeight": 0.45,
+  "playerSeparationSpeed": 5,
   "fallGravityMultiplier": 1.3,
   "gravity": 20.0,
   "tickRate": 20,

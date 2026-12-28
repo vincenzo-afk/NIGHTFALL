@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { equipped, parseSettings, store } from "../src/state/store";
+import { bindKey, equipped, keyFor, parseSettings, store } from "../src/state/store";
 
 describe("saved settings", () => {
   it("keeps valid values, including those saved by the previous version", () => {
@@ -17,5 +17,14 @@ describe("saved settings", () => {
   it("equips saved choices per class and per weapon", () => {
     store.setState({ classId: "vanguard", outfits: { vanguard: { headId: "crown" } }, skins: { shotgun: "gold" } });
     expect(equipped()).toEqual({ headId: "crown", dyeId: "midnight-blue", primarySkinId: "gold", secondarySkinId: "default" });
+  });
+  it("swaps keys instead of putting two actions on one", () => {
+    bindKey("Space", "KeyR");
+    expect([keyFor("Space"), keyFor("KeyR")]).toEqual(["KeyR", "Space"]);
+    bindKey("KeyV", "KeyF");
+    expect(parseSettings(JSON.stringify(store.getState())).keys).toEqual({ Space: "KeyR", KeyR: "Space", KeyV: "KeyF" });
+  });
+  it("drops saved keys that clash, and unknown modes and maps", () => {
+    expect(parseSettings('{"keys":{"Space":"KeyR"},"mode":"race","mapId":"moon"}')).toMatchObject({ keys: {}, mode: "ffa", mapId: "rustpoint" });
   });
 });

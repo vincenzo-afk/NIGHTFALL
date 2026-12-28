@@ -24,6 +24,8 @@ export interface WeaponSlot {
   state: WeaponState;
 }
 
+export type TeamId = "red" | "blue";
+
 /** Authoritative state of one human or bot player in a match. */
 export class PlayerEntity {
   physics: PlayerPhysicsState = {
@@ -32,6 +34,8 @@ export class PlayerEntity {
     grounded: true,
     crouching: false,
   };
+  /** Null in modes without teams. */
+  team: TeamId | null = null;
   look: Look = { yaw: 0, pitch: 0 };
   health: number;
   weapons: WeaponSlot[] = [];

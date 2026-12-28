@@ -27,6 +27,8 @@ export const JoinRoomRequestSchema = z.object({
   roomId: z.string().min(1).nullable(),
   /** For private rooms: the join code instead of roomId. */
   code: z.string().min(4).max(6).nullable(),
+  /** Quick play only: the mode to look for; the first enabled mode when omitted. */
+  mode: GameModeSchema.optional(),
   /** Display name; the server assigns a guest name when omitted. */
   username: z.string().trim().min(1).max(24).optional(),
   /** Requested class; the server falls back to the first enabled class. */
@@ -76,15 +78,21 @@ export const MatchStartCountdownSchema = z.object({
   seconds: z.number().int().nonnegative(),
 });
 
+export const VoteMapIdSchema = z.enum(["rustpoint", "fallen-sanctuary", "emerald-park"]);
+const VoteCountsSchema = z.record(VoteMapIdSchema, z.number().int().nonnegative());
+
 export const MapVoteSchema = z.object({
   roomId: z.string().min(1),
-  mapId: z.enum(["rustpoint", "fallen-sanctuary", "emerald-park"]),
+  mapId: VoteMapIdSchema,
 });
+
+/** Live tallies, broadcast when voting opens and after every vote. */
+export const MapVoteTallySchema = z.object({ roomId: z.string().min(1), counts: VoteCountsSchema });
 
 export const MapVoteResultSchema = z.object({
   roomId: z.string().min(1),
-  counts: z.record(z.enum(["rustpoint", "fallen-sanctuary", "emerald-park"]), z.number().int().nonnegative()),
-  winner: z.enum(["rustpoint", "fallen-sanctuary", "emerald-park"]),
+  counts: VoteCountsSchema,
+  winner: VoteMapIdSchema,
 });
 
 export const LobbyMessageSchema = z.discriminatedUnion("kind", [
@@ -98,11 +106,13 @@ export const LobbyMessageSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("pong"), payload: PingSchema }),
   z.object({ kind: z.literal("error"), payload: LobbyErrorSchema }),
   z.object({ kind: z.literal("map-vote"), payload: MapVoteSchema }),
+  z.object({ kind: z.literal("map-vote-tally"), payload: MapVoteTallySchema }),
   z.object({ kind: z.literal("map-vote-result"), payload: MapVoteResultSchema }),
 ]);
 
 export type LobbyMessage = z.infer<typeof LobbyMessageSchema>;
 export type RoomState = z.infer<typeof RoomStateSchema>;
 export type PlayerInfo = z.infer<typeof PlayerInfoSchema>;
+export type VoteMapId = z.infer<typeof VoteMapIdSchema>;
 export type MapVote = z.infer<typeof MapVoteSchema>;
 export type LobbyKind = LobbyMessage["kind"];

@@ -28,6 +28,8 @@ export class Prediction {
   previous: Vec3;
   look: Look;
   slot = 0;
+  /** Other living players, who block the way; refreshed from every snapshot. */
+  neighbours: Vec3[] = [];
   /** Visual offset left over from the last correction; decays to zero. */
   readonly error: Vec3 = { x: 0, y: 0, z: 0 };
   private readonly weapons: { config: WeaponConfig; state: WeaponState }[];
@@ -125,7 +127,7 @@ export class Prediction {
       { ...input.keys, yaw: this.look.yaw },
       config.movement,
       this.world,
-      movementContext(this.cls, weapon),
+      { ...movementContext(this.cls, weapon), neighbours: this.neighbours },
       DT,
     );
   }

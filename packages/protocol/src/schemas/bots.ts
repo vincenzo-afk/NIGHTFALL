@@ -15,6 +15,8 @@ export const BotDifficultyConfigSchema = z.object({
 export const BotsConfigSchema = z.object({
   /** Matches are topped up with bots to this many players */
   fillTarget: z.number().int().positive(),
+  /** The same for team modes, split evenly between both teams */
+  teamFillTarget: z.number().int().positive(),
   visionRange: z.number().positive(),
   /** Full vision cone angle, degrees */
   visionConeDeg: z.number().positive().max(360),
@@ -22,6 +24,8 @@ export const BotsConfigSchema = z.object({
   reloadBelowRatio: z.number().min(0).max(1),
   /** Break line of sight below this health fraction */
   retreatBelowHealthRatio: z.number().min(0).max(1),
+  /** Chance that a bot without an objective heads for an enemy instead of a random spot */
+  huntChance: z.number().min(0).max(1),
   names: z.array(z.string().min(1).max(24)).min(1),
   difficulties: z.object({
     easy: BotDifficultyConfigSchema,

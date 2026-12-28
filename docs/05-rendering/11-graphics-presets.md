@@ -16,6 +16,10 @@ hardcoded switch statements in rendering code.
 
 Render resolution adapts between each preset's `minPixelRatio` and `maxPixelRatio` to reach
 `targetFps` (90). It cannot exceed the refresh rate of the screen.
+Low draws to 95m, not 50m, so players can see across every map (owner decision, 2026-12-29). Distant
+characters switch to a lighter model past `characterDetailDistance`, and `maxBodies` and
+`groundScatter` limit fallen bodies and ground detail per preset.
+
 ## AI Agent Failure Modes & Implementation Guardrails
 
 Common mistakes AI coding agents make on this file's subject area, and the guardrail to enforce instead:

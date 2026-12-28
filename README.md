@@ -42,13 +42,15 @@ Graphics default to Medium, or Low on phones and without a GPU; change it under 
 - [x] Networking message protocol — Zod schemas for all 4 message families (input,
       state snapshot, events, lobby) + single typed `dispatch` with safeParse
 - [x] Hitscan and contextual melee combat, server-authoritative with bounded lag compensation
-- [x] Server game core — 20Hz MatchRoom, FFA, quick play, private room codes, bot filling
-- [x] Rustpoint map, 3 Phase 1 classes (Sentinel, Phantom, Vanguard) and their weapons
+- [x] Server game core — 20Hz MatchRoom, quick play, private room codes, bot filling
+- [x] 3 maps — Rustpoint, Fallen Sanctuary, Emerald Park — with map voting
+- [x] 4 modes — Free for All, Team Deathmatch, Capture the Flag, Hardpoint — with bots that play the objective
+- [x] 3 Phase 1 classes (Sentinel, Phantom, Vanguard) and their weapons
 - [x] Client — Three.js rendering, prediction/interpolation, HUD, scoreboard, procedural audio
-- [x] Touch controls for phones and tablets
+- [x] Touch controls for phones and tablets, key rebinding on desktop
 - [x] Cosmetics — 5 heads, 5 dyes, 5 weapon skins, server-validated (all unlocked until accounts exist)
 - [ ] Accounts: registration/login, PostgreSQL + Prisma, stats and XP persistence
 - [ ] Docker Compose, CI and deployment
-- [ ] Phase 2 — remaining classes, weapons, maps and modes (incl. projectile and Katana combat)
+- [ ] Phase 2 — remaining classes and weapons (incl. projectile and Katana combat)
 
 Full spec: `docs/00-index.md` and `NIGHTFALL_Complete_Project_Plan.md`.

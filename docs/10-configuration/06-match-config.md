@@ -9,6 +9,9 @@ Defines match duration, respawn time, score limits per mode, and bot difficulty 
 Every field here is Zod-validated at server (and, for client-relevant subsets, client) boot — see
 01-config-system-overview.md. This doc describes the *shape and purpose* of the config file; the
 file itself, not this page, is authoritative for exact current values.
+Added 2026-12-29: hardpoint capture time and points, flag reach and return time, `objectiveScores`
+and `mapVoteSettledSec`.
+
 ## AI Agent Failure Modes & Implementation Guardrails
 
 Common mistakes AI coding agents make on this file's subject area, and the guardrail to enforce instead:

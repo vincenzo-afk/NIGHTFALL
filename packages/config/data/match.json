@@ -10,7 +10,13 @@
   "botDifficulty": "normal",
   "hardpointRotationSec": 60,
   "hardpointZonesPerMatch": 3,
+  "hardpointCaptureSec": 1.5,
+  "hardpointPointsPerSec": 2,
+  "flagReachMeters": 1.4,
+  "flagReturnSec": 20,
+  "objectiveScores": { "flagCapture": 5, "flagReturn": 2, "hardpointSecure": 2 },
   "mapVoteSec": 15,
+  "mapVoteSettledSec": 3,
   "publicMaxPlayers": 8,
   "privateMaxPlayers": 12,
   "preMatchCountdownSec": 5

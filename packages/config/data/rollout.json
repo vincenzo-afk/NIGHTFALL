@@ -1,4 +1,5 @@
 {
   "classIds": ["sentinel", "phantom", "vanguard"],
-  "mapIds": ["rustpoint"]
+  "mapIds": ["rustpoint", "fallen-sanctuary", "emerald-park"],
+  "modes": ["ffa", "tdm", "ctf", "hardpoint"]
 }

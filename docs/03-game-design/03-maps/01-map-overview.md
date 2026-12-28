@@ -15,6 +15,9 @@ collision, spawn points, and objective zones.
 Every map defines, per game mode: spawn points, Hardpoint zone locations, CTF flag positions, and
 collision boundaries preventing out-of-bounds play. See 10-configuration/04-map-config.md for the
 JSON schema these are authored in.
+All three maps are built and playable in every mode (owner decision, 2026-12-29). Each map has its own
+theme (sky, light, ground and props), set by the `theme` field of its JSON file.
+
 ## AI Agent Failure Modes & Implementation Guardrails
 
 Common mistakes AI coding agents make on this file's subject area, and the guardrail to enforce instead:

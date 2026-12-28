@@ -8,6 +8,8 @@ Post-match 15-second countdown UI showing the three maps (current excluded or in
 design — Rustpoint/Fallen Sanctuary/Emerald Park) with live vote tallies updating from server
 events. Majority wins; a tie is broken by random selection server-side, and the UI reflects the
 server's decision rather than computing its own tiebreak.
+The vote ends early, `mapVoteSettledSec` after every human player has voted (2026-12-29).
+
 ## AI Agent Failure Modes & Implementation Guardrails
 
 Common mistakes AI coding agents make on this file's subject area, and the guardrail to enforce instead:

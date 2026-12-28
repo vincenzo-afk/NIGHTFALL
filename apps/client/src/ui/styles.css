@@ -46,13 +46,25 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 .role { color: var(--muted); font-weight: 400; }
 .stats { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 400; font-size: 13px; color: var(--muted); }
 .stat b { color: var(--text); margin-right: 4px; }
-@media (max-height: 560px) {
+@media (max-height: 720px) {
   .panel { gap: 10px; padding: 14px 18px; }
   h1 { font-size: 28px; }
   .classes { grid-template-columns: repeat(3, 1fr); }
   .class-card { padding: 8px 10px; }
   .class-card .stats { display: none; }
   .class-card .role { font-size: 12px; }
+  .goal-note { display: none; }
+  .play-form { grid-template-columns: 1fr 1fr; align-items: end; }
+  .play-form .field { grid-column: 1 / -1; grid-template-columns: auto 1fr; align-items: center; }
+  .page .choices { gap: 6px; }
+  .page .chip { padding: 6px 9px; font-size: 13px; min-height: 36px; }
+}
+@media (max-height: 420px) {
+  .panel { gap: 7px; padding: 8px 16px; }
+  .menu h1 { font-size: 20px; }
+  .tabs button { min-height: 34px; padding: 4px; }
+  .menu .classes .role { display: none; }
+  .play-form input { min-height: 36px; padding: 5px 10px; }
 }
 .play-form { display: grid; gap: var(--gap-s); }
 .code-form { display: grid; grid-template-columns: 1fr auto; gap: var(--gap-s); align-items: end; }
@@ -73,11 +85,26 @@ select { color-scheme: dark; background: #2a2c30; color: var(--text); font-size:
 .error { color: #ff9384; }
 .error:empty { display: none; }
 .keys { color: var(--muted); font-size: 13px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-s); align-items: end; }
+.bindings { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; color: var(--text); font-size: 14px; }
+.bindings .row { align-items: center; }
+.key { min-height: 32px; min-width: 82px; padding: 4px 8px; }
 
 .hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); font-variant-numeric: tabular-nums; }
 .hud > * { position: absolute; }
 .minimap { left: 20px; top: 20px; background: rgba(17, 19, 22, 0.6); }
-.timer { top: 18px; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 700; }
+.timer { top: 18px; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 700; display: flex; gap: 14px; align-items: center; white-space: nowrap; }
+.timer b { display: none; min-width: 52px; padding: 0 10px; text-align: center; color: #fff; }
+.timer.teams b { display: block; }
+.timer .red { background: #b8352a; }
+.timer .blue { background: #2a62b8; }
+.timer .own { outline: 2px solid #fff; }
+.goal { top: 60px; width: 100%; text-align: center; font-weight: 600; }
+.marker { left: 0; top: 0; text-align: center; color: var(--c); font-size: 14px; line-height: 1.2; white-space: nowrap; will-change: transform; }
+.marker::before { content: ""; display: block; width: 12px; height: 12px; margin: 0 auto 4px; background: var(--c); transform: rotate(45deg); box-shadow: 0 0 3px #000; }
+.marker.dim { opacity: 0.35; }
+.marker b { display: block; }
+.marker span { font-size: 12px; }
 .net { left: 20px; top: 194px; font-size: 13px; }
 .room-code { left: 20px; top: 216px; font-weight: 700; }
 .feed { right: 20px; top: 20px; margin: 0; padding: 0; list-style: none; text-align: right; display: grid; gap: 4px; justify-items: end; }
@@ -92,6 +119,8 @@ select { color-scheme: dark; background: #2a2c30; color: var(--text); font-size:
 .ammo b { font-size: 42px; line-height: 1; }
 .ammo span { display: block; font-size: 15px; }
 .announcement { top: 24%; width: 100%; text-align: center; font-size: 34px; font-weight: 800; color: var(--accent); }
+.announcement.good { color: #9be07c; }
+.announcement.bad { color: #ff8472; }
 .killed { top: 62%; width: 100%; text-align: center; font-size: 20px; }
 
 .crosshair { left: 50%; top: 50%; }
@@ -130,6 +159,23 @@ select { color-scheme: dark; background: #2a2c30; color: var(--text); font-size:
 .scoreboard th { color: var(--muted); font-weight: 500; font-size: 13px; }
 .scoreboard th, .scoreboard td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); }
 .scoreboard :is(th, td):nth-child(-n + 2) { text-align: left; }
+.scoreboard { max-height: 96vh; overflow-y: auto; }
+.table { display: grid; gap: var(--gap-m); }
+.scoreboard .team th { color: #fff; font-size: 15px; font-weight: 700; }
+.scoreboard .red .team { background: rgba(184, 53, 42, 0.75); }
+.scoreboard .blue .team { background: rgba(42, 98, 184, 0.75); }
+.vote { display: grid; gap: var(--gap-s); }
+.vote h3 { margin: 0; font-size: 17px; }
+.vote .row { align-items: center; }
+.vote .row { gap: var(--gap-m); }
+.vote h3 { margin-right: auto; }
+.scoreboard:has(.vote:not([hidden])) { pointer-events: auto; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap-s); }
+.map-card { display: grid; gap: 2px; text-align: left; font-weight: 400; border-left: 5px solid var(--map); }
+.map-card.desert { --map: #d19a55; }
+.map-card.temple { --map: #b9ab8b; }
+.map-card.park { --map: #6faa4a; }
+.map-card[aria-pressed="true"] { border-color: var(--accent); background: rgba(242, 165, 65, 0.25); }
 .scoreboard .self { background: rgba(242, 165, 65, 0.2); font-weight: 700; }
 .pause { inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.35); pointer-events: auto; }
 .pause .panel { width: min(340px, 92vw); max-height: 100%; overflow-y: auto; }
@@ -164,7 +210,16 @@ select { color-scheme: dark; background: #2a2c30; color: var(--text); font-size:
 .is-touch .minimap { width: 104px; height: 104px; left: max(12px, env(safe-area-inset-left)); top: 12px; }
 .is-touch .net { left: max(12px, env(safe-area-inset-left)); top: 120px; }
 .is-touch .room-code { left: max(12px, env(safe-area-inset-left)); top: 138px; }
-.is-touch .timer { top: 12px; font-size: 20px; }
+.is-touch .timer { top: 56px; font-size: 18px; }
+.is-touch .timer b { min-width: 40px; }
+.is-touch .goal { top: 84px; font-size: 13px; }
+.is-touch .marker { font-size: 12px; }
+.is-touch .scoreboard { padding: 10px 14px; gap: 8px; }
+.is-touch .scoreboard :is(th, td) { padding: 2px 8px; font-size: 12px; }
+.is-touch .scoreboard h2 { font-size: 17px; }
+.is-touch .table { gap: 6px; }
+.is-touch .vote button { min-height: 36px; padding: 5px 10px; font-size: 13px; }
+.is-touch .vote h3 { font-size: 14px; }
 .is-touch .feed { right: max(12px, env(safe-area-inset-right)); top: 12px; font-size: 12px; }
 .is-touch .health { left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-104%); width: 130px; }
 .is-touch .health b { font-size: 16px; }

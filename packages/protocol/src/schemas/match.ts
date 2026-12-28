@@ -29,8 +29,24 @@ export const MatchConfigSchema = z.object({
   hardpointRotationSec: z.number().int().positive(),
   /** Hardpoint zones per match */
   hardpointZonesPerMatch: z.number().int().positive(),
+  /** Seconds one team must stand in a zone alone to take control of it */
+  hardpointCaptureSec: z.number().positive(),
+  /** Team points per second while the controlling team holds the zone uncontested */
+  hardpointPointsPerSec: z.number().positive(),
+  /** How close a player must be to take, return or capture a flag, meters */
+  flagReachMeters: z.number().positive(),
+  /** A dropped flag goes home by itself after this many seconds */
+  flagReturnSec: z.number().positive(),
+  /** Personal score for objective play; a kill is always 1 */
+  objectiveScores: z.object({
+    flagCapture: z.number().int().nonnegative(),
+    flagReturn: z.number().int().nonnegative(),
+    hardpointSecure: z.number().int().nonnegative(),
+  }),
   /** Map vote duration in seconds after a match ends (15s) */
   mapVoteSec: z.number().int().positive(),
+  /** The vote ends this soon once every human has voted */
+  mapVoteSettledSec: z.number().int().positive(),
   /** Max players for public rooms */
   publicMaxPlayers: z.number().int().positive(),
   /** Max players for private rooms */

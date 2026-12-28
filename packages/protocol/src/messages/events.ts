@@ -60,7 +60,9 @@ export const MedalEventSchema = z.object({
 
 export const ObjectiveEventSchema = z.object({
   playerId: z.string().min(1).nullable(),
-  type: z.enum(["flag-capture", "flag-touch", "flag-return", "hardpoint-secure"]),
+  type: z.enum(["flag-capture", "flag-touch", "flag-drop", "flag-return", "hardpoint-secure", "hardpoint-move"]),
+  /** The team that did it; null for neutral events such as a zone moving. */
+  team: z.enum(["red", "blue"]).nullable(),
 });
 
 const PointSchema = z.object({ x: z.number(), y: z.number(), z: z.number() });

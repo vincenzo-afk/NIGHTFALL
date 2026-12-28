@@ -27,6 +27,7 @@ const config: MovementConfig = {
   groundDeceleration: 1e6,
   airAcceleration: 0,
   stepHeight: 0,
+  playerSeparationSpeed: 0,
   fallGravityMultiplier: 1,
 };
 

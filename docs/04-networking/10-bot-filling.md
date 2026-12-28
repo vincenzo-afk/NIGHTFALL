@@ -8,6 +8,9 @@ When a `MatchRoom` starts warmup with fewer than its target player count, the `L
 bot-controlled players (see 09-ai-bots/) up to the target, tagged visibly as bots in the scoreboard
 and kill feed. If a real player joins mid-match and slots are full of bots, a bot is removed to make
 room (lowest-score bot removed first) rather than rejecting the human join.
+Team modes fill to `teamFillTarget` (6) in `packages/config/data/bots.json`, with teams kept even
+(owner decision, 2026-12-29). Bots play the objective: they capture, carry, return and hold zones.
+
 ## AI Agent Failure Modes & Implementation Guardrails
 
 Common mistakes AI coding agents make on this file's subject area, and the guardrail to enforce instead:

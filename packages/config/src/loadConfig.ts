@@ -34,6 +34,8 @@ import xpData from "../data/xp.json";
 import graphicsData from "../data/graphics.json";
 import botsData from "../data/bots.json";
 import rolloutData from "../data/rollout.json";
+import emeraldParkData from "../data/maps/emerald-park.json";
+import fallenSanctuaryData from "../data/maps/fallen-sanctuary.json";
 import rustpointData from "../data/maps/rustpoint.json";
 
 export interface NightfallConfig {
@@ -68,7 +70,11 @@ export function loadConfig(): NightfallConfig {
     bots: BotsConfigSchema.parse(botsData),
     graphics: GraphicsConfigSchema.parse(graphicsData),
     rollout: RolloutConfigSchema.parse(rolloutData),
-    maps: { rustpoint: MapConfigSchema.parse(rustpointData) },
+    maps: {
+      rustpoint: MapConfigSchema.parse(rustpointData),
+      "fallen-sanctuary": MapConfigSchema.parse(fallenSanctuaryData),
+      "emerald-park": MapConfigSchema.parse(emeraldParkData),
+    },
   };
   validateCrossReferences(config);
   return config;

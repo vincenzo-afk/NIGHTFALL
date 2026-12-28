@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import type { NightfallConfig } from "@nightfall/config";
-import type { Envelope, LobbyMessage } from "@nightfall/protocol";
+import type { Envelope, GameMode, LobbyMessage } from "@nightfall/protocol";
 import { MatchRoom } from "./MatchRoom";
 
 // No look-alike characters.
@@ -53,8 +53,10 @@ export class LobbyManager {
         return this.leave(playerId);
       case "ping":
         return this.reply(playerId, { kind: "pong", payload: message.payload });
+      case "map-vote":
+        return this.room(playerId)?.castVote(playerId, message.payload.mapId);
       default:
-        return; // Server-to-client kinds and Phase 2 features (map vote).
+        return; // Server-to-client kinds.
     }
   }
 
@@ -65,12 +67,16 @@ export class LobbyManager {
 
   private join(playerId: string, request: JoinRequest): void {
     const code = request.code?.toUpperCase() ?? null;
+    const { modes, mapIds } = this.config.rollout;
     let room: MatchRoom | undefined;
     if (code || request.roomId) {
       room = [...this.rooms.values()].find((r) => (code ? r.code === code : r.id === request.roomId && !r.code));
       if (!room) return this.fail(playerId, "room-not-found", "No room matches that code.");
     } else {
-      room = [...this.rooms.values()].find((r) => !r.code && !r.isFull) ?? this.open("Rustpoint FFA", null, undefined);
+      const mode = request.mode && modes.includes(request.mode) ? request.mode : modes[0]!;
+      room =
+        [...this.rooms.values()].find((r) => !r.code && !r.isFull && r.modeId === mode) ??
+        this.open("Quick play", null, mode, mapIds[randomInt(mapIds.length)]!, undefined);
     }
     if (room.isFull) return this.fail(playerId, "room-full", "That room is full.");
 
@@ -82,22 +88,30 @@ export class LobbyManager {
   }
 
   private create(playerId: string, request: CreateRequest): void {
-    if (request.mode !== "ffa" || !this.config.rollout.mapIds.includes(request.mapId)) {
+    const { modes, mapIds } = this.config.rollout;
+    if (!modes.includes(request.mode) || !mapIds.includes(request.mapId)) {
       return this.fail(playerId, "unsupported", "That mode or map is not available yet.");
     }
-    const room = this.open(request.name, request.isPrivate ? this.newCode() : null, request.botDifficulty);
+    const room = this.open(request.name, request.isPrivate ? this.newCode() : null, request.mode, request.mapId, request.botDifficulty);
     this.reply(playerId, {
       kind: "room-created",
       payload: { roomId: room.id, code: room.code, maxPlayers: room.maxPlayers },
     });
   }
 
-  private open(name: string, code: string | null, difficulty: CreateRequest["botDifficulty"]): MatchRoom {
+  private open(
+    name: string,
+    code: string | null,
+    mode: GameMode,
+    mapId: string,
+    difficulty: CreateRequest["botDifficulty"],
+  ): MatchRoom {
     const room: MatchRoom = new MatchRoom({
       id: randomUUID(),
       name,
       code,
-      map: this.config.maps[this.config.rollout.mapIds[0]!]!,
+      mode,
+      map: this.config.maps[mapId]!,
       config: this.config,
       botDifficulty: difficulty ?? this.config.match.botDifficulty,
       send: (to, message) => {

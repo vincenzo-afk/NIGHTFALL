@@ -1,7 +1,8 @@
+import type { GameMode } from "@nightfall/protocol";
 import { config } from "../config";
 import type { JoinTarget } from "../core/Game";
-import { equipped, store } from "../state/store";
-import { choices, liveSettings, select } from "./controls";
+import { ACTIONS, equipped, keyFor, MODE_INFO, store } from "../state/store";
+import { choices, keyBindings, keyName, liveSettings, select } from "./controls";
 import { el } from "./dom";
 
 const SKIN_PAINT: Record<string, string> = {
@@ -54,13 +55,27 @@ export class MainMenu {
       (botDifficulty) => store.setState({ botDifficulty }),
     );
 
+    const goal = el("p", "keys goal-note");
+    const modes = choices(
+      "Game",
+      config.rollout.modes.map((id) => ({ id, name: MODE_INFO[id].name })),
+      () => store.getState().mode,
+      (mode) => store.setState({ mode: mode as GameMode }),
+    );
+    const maps = select(
+      "Map in private matches",
+      Object.fromEntries(config.rollout.mapIds.map((id) => [id, config.maps[id]!.name])),
+      () => store.getState().mapId,
+      (mapId) => store.setState({ mapId }),
+    );
+
     const error = el("p", "error");
     error.setAttribute("role", "alert");
     const help = el("p", "keys");
     const { tabs, pages } = tabbed({
-      Play: [el("div", "classes", ...cards.map((c) => c.button)), form, difficulty, codeForm, help],
+      Play: [el("div", "classes", ...cards.map((c) => c.button)), modes, goal, form, el("div", "pair", maps, difficulty), codeForm, help],
       Customise: this.customise(),
-      Settings: [...liveSettings(), this.graphics()],
+      Settings: [...liveSettings(), this.graphics(), keyBindings()],
     });
     const panel = el("div", "panel", el("h1", "", "NIGHTFALL"), tabs, error, ...pages);
     this.root.append(panel);
@@ -71,13 +86,19 @@ export class MainMenu {
       error.textContent = s.error ?? "";
       help.textContent = s.touch
         ? "Left thumb moves (push far to sprint), right thumb looks."
-        : "WASD move · Shift sprint · Space jump · C crouch · R reload · V melee · 1/2 weapons · Tab scores";
+        : [
+            `${(["KeyW", "KeyA", "KeyS", "KeyD"] as const).map((k) => keyName(keyFor(k, s))).join(" ")} move`,
+            ...(["ShiftLeft", "Space", "KeyC", "KeyR", "KeyV", "Tab"] as const).map((k) => `${keyName(keyFor(k, s))} ${ACTIONS[k].toLowerCase()}`),
+          ].join(" · ");
+      goal.textContent = MODE_INFO[s.mode].goal;
       for (const c of cards) c.button.setAttribute("aria-pressed", String(c.id === s.classId));
       const busy = s.screen === "connecting";
       play.textContent = busy ? "Connecting…" : "Play";
       for (const b of panel.querySelectorAll("button")) b.disabled = busy;
     };
-    store.subscribe(sync);
+    store.subscribe((s, prev) => {
+      if (s.players === prev.players) sync();
+    });
     sync();
   }
 

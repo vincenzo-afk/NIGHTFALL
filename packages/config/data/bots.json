@@ -1,9 +1,11 @@
 {
   "fillTarget": 4,
+  "teamFillTarget": 6,
   "visionRange": 60,
   "visionConeDeg": 150,
   "reloadBelowRatio": 0.35,
   "retreatBelowHealthRatio": 0.25,
+  "huntChance": 0.7,
   "names": ["Rook", "Cinder", "Hex", "Dune", "Mako", "Flint", "Onyx", "Vesper", "Torque", "Ash", "Koda"],
   "difficulties": {
     "easy": { "aimErrorDeg": 6, "reactionMs": 700, "strafeChangeSec": 1.6, "turnRateDeg": 180 },
